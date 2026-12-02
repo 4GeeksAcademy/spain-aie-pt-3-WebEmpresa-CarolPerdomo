@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { saveAuthToken } from "@/lib/auth-client";
+import { apiErrorMessage, saveAuthToken } from "@/lib/auth-client";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -25,22 +25,24 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
 
       if (!response.ok) {
-        setError(typeof data.detail === "string" ? data.detail : "Revisa el correo y la contraseña e inténtalo de nuevo.");
+        setError(response.status === 401
+          ? "Correo o contraseña incorrectos. Comprueba los datos e inténtalo de nuevo."
+          : await apiErrorMessage(response, "No se pudo iniciar sesión. Inténtalo de nuevo más tarde.", data));
         return;
       }
 
-      if (typeof data.access_token !== "string") {
-        setError("La respuesta del servidor no incluyó un token de sesión.");
+      if (typeof data?.access_token !== "string") {
+        setError("El servidor devolvió una respuesta de inicio de sesión no válida. Inténtalo de nuevo.");
         return;
       }
       saveAuthToken(data.access_token);
       router.push("/");
       router.refresh();
     } catch {
-      setError("No se pudo conectar con el servidor");
+      setError("No se pudo conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.");
     } finally {
       setLoading(false);
     }

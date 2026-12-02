@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { apiFetch } from "@/lib/auth-client";
+import { apiErrorMessage, apiFetch } from "@/lib/auth-client";
 
 type Supplier = {
   id: number;
@@ -32,17 +32,13 @@ const categories = [
 const inputClass = "mt-1 w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm outline-none focus:border-pine focus:ring-2 focus:ring-pine/15";
 const buttonClass = "rounded-lg bg-pine px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-pine/90 disabled:cursor-wait disabled:opacity-60";
 
-function messageFrom(body: unknown, fallback: string) {
-  if (body && typeof body === "object" && "detail" in body && typeof body.detail === "string") return body.detail;
-  return fallback;
-}
-
 export default function SuppliersPage() {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [country, setCountry] = useState("");
   const [category, setCategory] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showForm, setShowForm] = useState(false);
@@ -63,17 +59,15 @@ export default function SuppliersPage() {
 
   const loadSuppliers = useCallback(async () => {
     setLoading(true);
-    setError("");
+    setLoadError("");
     try {
       const response = await apiFetch(`/api/suppliers${query ? `?${query}` : ""}`);
+      if (!response.ok) throw new Error(await apiErrorMessage(response, "No se pudo cargar el directorio. Comprueba tu conexión e inténtalo de nuevo."));
       const body: unknown = await response.json().catch(() => null);
-      if (!response.ok) {
-        throw new Error(messageFrom(body, `No se pudo cargar el directorio (HTTP ${response.status}).`));
-      }
       if (!Array.isArray(body)) throw new Error("El servidor devolvió una respuesta no válida.");
       setSuppliers(body as Supplier[]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo cargar el directorio.");
+      setLoadError(cause instanceof TypeError ? "No se pudo conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo." : cause instanceof Error ? cause.message : "No se pudo cargar el directorio. Inténtalo de nuevo.");
     } finally {
       setLoading(false);
     }
@@ -90,13 +84,12 @@ export default function SuppliersPage() {
     setNotice("");
     try {
       const response = await apiFetch(path, init);
-      const body = response.status === 204 ? null : await response.json().catch(() => null);
-      if (!response.ok) throw new Error(messageFrom(body, "No se pudo completar la operación."));
+      if (!response.ok) throw new Error(await apiErrorMessage(response, "No se pudo completar la operación. Revisa los datos e inténtalo de nuevo."));
       setNotice(success);
       await loadSuppliers();
       return true;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo completar la operación.");
+      setError(cause instanceof TypeError ? "No se pudo conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo." : cause instanceof Error ? cause.message : "No se pudo completar la operación. Inténtalo de nuevo.");
       return false;
     } finally {
       setBusy(false);
@@ -144,6 +137,7 @@ export default function SuppliersPage() {
         </header>
 
         {error && <p role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
+        {loadError && <div role="alert" className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"><span>{loadError}</span><button type="button" className="font-semibold underline" onClick={() => void loadSuppliers()}>Reintentar carga</button></div>}
         {notice && <p role="status" className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{notice}</p>}
 
         {showForm && <form onSubmit={createSupplier} className="mt-8 rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-7">
@@ -173,7 +167,7 @@ export default function SuppliersPage() {
         </section>
 
         <section className="mt-5 overflow-hidden rounded-2xl border border-line bg-white shadow-sm" aria-label="Listado de proveedores">
-          {loading ? <p className="p-8 text-sm text-muted">Cargando proveedores…</p> : suppliers.length === 0 ? <p className="p-8 text-sm text-muted">No hay proveedores para estos filtros.</p> : <div className="overflow-x-auto">
+          {loading ? <p role="status" className="p-8 text-sm text-muted">Cargando proveedores…</p> : loadError ? <p className="p-8 text-sm text-muted">No se pudo mostrar el listado de proveedores.</p> : suppliers.length === 0 ? <p className="p-8 text-sm text-muted">No hay proveedores para estos filtros.</p> : <div className="overflow-x-auto">
             <table className="w-full min-w-[850px] border-collapse text-left text-sm">
               <thead className="bg-pine text-xs uppercase tracking-wide text-white"><tr><th className="px-5 py-4">Proveedor</th><th className="px-5 py-4">País</th><th className="px-5 py-4">Categorías</th><th className="px-5 py-4">Tarifa mensual</th><th className="px-5 py-4">Estado</th><th className="px-5 py-4">Renovación</th><th className="px-5 py-4">Acciones</th></tr></thead>
               <tbody className="divide-y divide-line">{suppliers.map((supplier) => <tr key={supplier.id} className={supplier.status === "suspended" ? "bg-slate-50 text-muted" : ""}>

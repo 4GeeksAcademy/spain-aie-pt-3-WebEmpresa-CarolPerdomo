@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
-import { apiFetch } from "@/lib/auth-client";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { apiErrorMessage, apiFetch } from "@/lib/auth-client";
 import { Sidebar } from "@/components/sidebar";
 
 type Account = { email: string; profile: { name: string | null; phone: string | null; address: string | null } | null };
@@ -13,18 +13,35 @@ export default function AccountProfilePage() {
   const [profile, setProfile] = useState<Profile>({ name: "", phone: "", address: "" });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  useEffect(() => {
-    let active = true;
-    void apiFetch("/api/auth/me").then(async (response) => {
-      const account = await response.json() as Account;
-      if (!response.ok) throw new Error("No se pudo cargar la cuenta.");
-      if (active) { setEmail(account.email); setProfile({ name: account.profile?.name ?? "", phone: account.profile?.phone ?? "", address: account.profile?.address ?? "" }); }
-    }).catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : "No se pudo cargar el perfil."); }).finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+  const loadProfile = useCallback(async () => {
+    try {
+      const response = await apiFetch("/api/auth/me");
+      if (!response.ok) throw new Error(await apiErrorMessage(response, "No se pudo cargar el perfil. Inténtalo de nuevo."));
+      const account: Account | null = await response.json().catch(() => null);
+      if (!account || typeof account.email !== "string") throw new Error("El servidor devolvió datos de perfil no válidos. Vuelve a intentarlo.");
+      setEmail(account.email);
+      setProfile({ name: account.profile?.name ?? "", phone: account.profile?.phone ?? "", address: account.profile?.address ?? "" });
+    } catch (cause) {
+      setLoadError(cause instanceof TypeError ? "No se pudo conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo." : cause instanceof Error ? cause.message : "No se pudo cargar el perfil. Inténtalo de nuevo.");
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void loadProfile(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadProfile]);
+
+  function retryLoadProfile() {
+    setLoading(true);
+    setLoadError("");
+    void loadProfile();
+  }
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,11 +54,10 @@ export default function AccountProfilePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(profile),
       });
-      const body = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(typeof body?.detail === "string" ? body.detail : "No se pudo guardar el perfil.");
+      if (!response.ok) throw new Error(await apiErrorMessage(response, "No se pudo guardar el perfil. Revisa los datos e inténtalo de nuevo."));
       setNotice("Perfil actualizado.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo guardar el perfil.");
+      setError(cause instanceof TypeError ? "No se pudo conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo." : cause instanceof Error ? cause.message : "No se pudo guardar el perfil. Inténtalo de nuevo.");
     } finally {
       setSaving(false);
     }
@@ -58,7 +74,7 @@ export default function AccountProfilePage() {
         <header className="mt-7 border-b border-line pb-6"><p className="text-xs font-bold uppercase tracking-[0.18em] text-muted">Cuenta</p><h1 className="mt-2 font-display text-4xl text-ink">Mi perfil</h1><p className="mt-2 text-sm text-muted">Consulta tu cuenta y actualiza tus datos de contacto.</p></header>
         {error && <p role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
         {notice && <p role="status" className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{notice}</p>}
-        {loading ? <p role="status" className="mt-8 text-sm text-muted">Cargando perfil…</p> : <form onSubmit={saveProfile} className="mt-8 space-y-5 rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-7">
+        {loading ? <p role="status" className="mt-8 text-sm text-muted">Cargando perfil…</p> : loadError ? <section className="mt-8 rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-7"><p role="alert" className="text-sm text-red-800">{loadError}</p><button type="button" onClick={retryLoadProfile} className="mt-4 rounded-lg bg-pine px-4 py-2.5 text-sm font-semibold text-white hover:bg-pine/90">Reintentar carga del perfil</button></section> : <form onSubmit={saveProfile} className="mt-8 space-y-5 rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-7">
           <div><span className="block text-sm font-medium text-ink">Correo electrónico</span><p className="mt-1 rounded-lg bg-paper px-3 py-2.5 text-sm text-muted">{email}</p><p className="mt-1 text-xs text-muted">El correo se gestiona en los datos de cuenta.</p></div>
           <label className="block text-sm font-medium text-ink">Nombre<input className={inputClass} autoComplete="name" value={profile.name ?? ""} onChange={(event) => setProfile({ ...profile, name: event.target.value })} /></label>
           <label className="block text-sm font-medium text-ink">Teléfono<input className={inputClass} autoComplete="tel" type="tel" value={profile.phone ?? ""} onChange={(event) => setProfile({ ...profile, phone: event.target.value })} /></label>
