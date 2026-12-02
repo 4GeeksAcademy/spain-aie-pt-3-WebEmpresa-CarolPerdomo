@@ -8,12 +8,12 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 import jwt
 import bcrypt
-from .config import load_project_env
+from .config import get_setting, load_project_env
 
 load_project_env()
 
 # SECRET_KEY es obligatorio desde el entorno
-SECRET_KEY = os.getenv("SECRET_KEY")
+SECRET_KEY = get_setting("SECRET_KEY")
 if not SECRET_KEY:
     raise ValueError(
         "ERROR: SECRET_KEY must be set in environment variables. "
@@ -21,7 +21,7 @@ if not SECRET_KEY:
     )
 
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
+ACCESS_TOKEN_EXPIRE_MINUTES = int(get_setting("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
 
 class AuthService:
     @staticmethod
@@ -46,7 +46,7 @@ class AuthService:
             "exp": datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
         }
         return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
-    
+
     @staticmethod
     def decode_token(token: str) -> Optional[dict]:
         """Decode and validate a JWT token."""

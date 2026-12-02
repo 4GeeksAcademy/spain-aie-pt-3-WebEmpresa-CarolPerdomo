@@ -77,7 +77,7 @@ class ForgotPasswordRequest(BaseModel):
 
 class ResetPasswordRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    token: str = Field(..., min_length=32, max_length=200)
+    token: str = Field(..., min_length=1, max_length=200)
     new_password: str = Field(..., min_length=8)
 
 class ChangePasswordRequest(BaseModel):
@@ -111,14 +111,16 @@ class CategoryEnum(str, Enum):
     IT_AND_SOFTWARE = "it_and_software_licenses"
 
 class SupplierBase(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(..., min_length=1)
     country: CountryEnum
     categories: List[CategoryEnum] = Field(..., min_length=1)
-    monthly_rate: float = Field(..., gt=0)
+    monthly_rate: float = Field(..., gt=0, allow_inf_nan=False)
     currency: CurrencyEnum
     status: StatusEnum
     contract_renewal_date: Optional[str] = None
-    contact_email: Optional[str] = None
+    contact_email: Optional[EmailStr] = None
     notes: Optional[str] = None
 
     @field_validator('contract_renewal_date')
@@ -148,7 +150,24 @@ class Supplier(SupplierBase):
     id: int
     updated_at: Optional[datetime] = None
 
+
 class SupplierUpdate(BaseModel):
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
+
+    monthly_rate: Optional[float] = Field(None, gt=0, allow_inf_nan=False)
+    status: Optional[StatusEnum] = None
+
+class SupplierRateUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    monthly_rate: float = Field(..., gt=0, allow_inf_nan=False)
+
+class SupplierStatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+    status: StatusEnum
+
     model_config = ConfigDict(from_attributes=True)
 
     monthly_rate: Optional[float] = Field(None, gt=0)
