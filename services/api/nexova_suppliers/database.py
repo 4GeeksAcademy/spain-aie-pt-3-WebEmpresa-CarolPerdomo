@@ -4,6 +4,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 from threading import RLock
 from typing import Optional
+from uuid import uuid4
 from .models import (
     Supplier, SupplierCreate, CategoryEnum, StatusEnum,
     IncidentCreate, IncidentStatusEnum, IncidentCategoryEnum,
@@ -25,6 +26,7 @@ class SuppliersDB:
         self.password_reset_tokens_table = self.db.table('password_reset_tokens')
         self.password_audit_table = self.db.table('password_audit')
         self._password_lock = RLock()
+        self._user_uuid_lock = RLock()
 
     @staticmethod
     def _utc_now() -> datetime:
@@ -65,6 +67,7 @@ class SuppliersDB:
             'email': email,
             'password': hashed_password,
             'role': role,
+            'uuid': str(uuid4()),
             'created_at': self._utc_now().isoformat()
         }
         user_id = self.users_table.insert(new_user)
@@ -101,6 +104,18 @@ class SuppliersDB:
         """Get user by ID."""
         result = self.users_table.get(doc_id=user_id)
         return self._add_id_to_result(result) if result else None
+
+    def get_or_create_user_uuid(self, user_id: int) -> Optional[str]:
+        """Return a stable UUID for a TinyDB user, migrating older records lazily."""
+        with self._user_uuid_lock:
+            user = self.users_table.get(doc_id=user_id)
+            if not user:
+                return None
+            user_uuid = user.get('uuid')
+            if not user_uuid:
+                user_uuid = str(uuid4())
+                self.users_table.update({'uuid': user_uuid}, doc_ids=[user_id])
+            return user_uuid
     
     def get_all_users(self) -> list:
         """Get all users (without passwords for security)."""
@@ -225,7 +240,7 @@ class SuppliersDB:
 
     def create_supplier(self, supplier_data: SupplierCreate) -> dict:
         new_supplier = supplier_data.model_dump()
-        new_supplier['updated_at'] = datetime.now().isoformat()
+        new_supplier['updated_at'] = datetime.now(timezone.utc).isoformat()
         doc_id = self.suppliers_table.insert(new_supplier)
         new_supplier['id'] = doc_id
         return new_supplier
@@ -242,14 +257,17 @@ class SuppliersDB:
         return results
 
     def get_supplier_by_id(self, supplier_id: int) -> dict:
-        return self.suppliers_table.get(doc_id=supplier_id)
+        return self._add_id_to_result(self.suppliers_table.get(doc_id=supplier_id))
 
     def update_rate(self, supplier_id: int, new_rate: float) -> dict:
         supplier = self.get_supplier_by_id(supplier_id)
         if not supplier:
             return None
         
-        self.suppliers_table.update({'monthly_rate': new_rate, 'updated_at': datetime.now().isoformat()}, doc_ids=[supplier_id])
+        self.suppliers_table.update(
+            {'monthly_rate': new_rate, 'updated_at': datetime.now(timezone.utc).isoformat()},
+            doc_ids=[supplier_id],
+        )
         return self.get_supplier_by_id(supplier_id)
 
     def update_status(self, supplier_id: int, new_status: str) -> dict:

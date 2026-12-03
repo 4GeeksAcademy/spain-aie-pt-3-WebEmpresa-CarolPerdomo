@@ -52,7 +52,9 @@ SUPPLIERS_SEED = [
         "currency": "USD",
         "status": "suspended",
         "contact_email": "accounts@greenhouse.io",
+
         "notes": "Suspendido tras no renovar. El equipo evalúa la migración a Workable."
+
     },
     {
         "name": "Thomas International",

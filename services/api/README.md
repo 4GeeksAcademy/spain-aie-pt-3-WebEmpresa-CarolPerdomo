@@ -1,3 +1,16 @@
+# API de análisis de incidencias
+
+Desde la raíz del repositorio, inicia la API con Python 3:
+
+```bash
+python services/api/server.py 8000
+```
+
+La API escucha en `127.0.0.1:8000`. `POST /api/incidents/analyze` recibe un CSV UTF-8 en el campo multipart `file` y devuelve el resumen JSON. `GET /api/incidents/results/export` descarga el último análisis como `results.csv`. El tamaño máximo de la solicitud es 10 MiB. Los CSV vacíos, sin registros o mal formados reciben una respuesta de error; los registros que incumplen las reglas del briefing se contabilizan como inválidos.
+
+El JSON incluye `analysis_id`. Si se envía en la cabecera `If-Match` de la descarga, la API responde `409` cuando otro análisis ha sustituido al mostrado. Sin esa cabecera, devuelve el último análisis disponible. El estado es global al proceso y se pierde al reiniciar; una instancia nueva no tiene resultados para exportar. No se almacenan los registros individuales ni se registran o devuelven correos.
+
+Este servidor es para uso interno local: no incluye autenticación, autorización, TLS ni persistencia compartida. No debe exponerse directamente a Internet ni utilizarse como servicio de producción sin implementar esas protecciones. Protege también el acceso al backoffice y su proxy.
 # Nexova API
 
 Complete REST API for Nexova Solutions with **authentication**, **user management**, and **supplier directory**.
@@ -284,6 +297,10 @@ Part of Nexova Solutions projects. See root LICENSE file.
 
 **Questions?** Check the [detailed API documentation](./README_AUTH.md) or the interactive docs at http://localhost:8000/docs
 
+## Supplier seed data
+
+From `services/api`, run `uv run seed` to load the supplier examples into TinyDB. The command adds only names that are not already present, prints the inserted and total record counts, and can be safely rerun. The seed database is `services/api/data/suppliers.json` when run from this directory.
+
 
 ## API actualizada - Noviembre 2026
 
@@ -344,3 +361,26 @@ Los perfiles utilizan los campos `name`, `phone`, `address`, `specialization` y 
 ```bash
 python -m pytest -p no:cacheprovider -p no:tmpdir tests/test_incidents.py tests/test_auth_http.py tests/test_user_updates.py -q
 ```
+
+## Inventario con Supabase
+
+El módulo de inventario persiste activos y órdenes en PostgreSQL mediante SQLModel; la autenticación y los usuarios permanecen en TinyDB. Configura `DATABASE_URL` en el `.env` ignorado de la raíz con la URI **Connect → Direct → Transaction pooler → URI** de Supabase. Mantén intactas las variables existentes de TinyDB y `SECRET_KEY`, y no compartas ni subas la URI.
+
+Cuando `DATABASE_URL` está configurada, la API crea las tablas de inventario que falten al arrancar. Sin ella, la autenticación sigue disponible y los endpoints de inventario responden `503` con una explicación.
+
+Todos los endpoints de inventario requieren autenticación:
+
+- `GET /inventory/products` — lista activos con stock calculado desde entradas y salidas.
+- `POST /inventory/products` — crea un activo.
+- `GET /inventory/products/{id}` — detalle y stock actual.
+- `POST /inventory/orders/inbound` — registra una entrada.
+- `POST /inventory/orders/outbound` — registra una salida; rechaza salidas que exceden el stock.
+- `GET /inventory/orders` — lista las órdenes con los datos del activo.
+
+Después de registrar al menos un usuario en TinyDB y configurar Supabase, puedes cargar el seed idempotente desde la raíz:
+
+```bash
+uv run --project services/api python -m nexova_suppliers.seed_inventory
+```
+
+El seed usa el UUID estable del primer usuario TinyDB existente para atribuir las órdenes.

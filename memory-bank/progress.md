@@ -1,5 +1,16 @@
 # Development Progress
 
+## Hito 5 ? Backend de inventario (completado)
+
+- Añadidos modelos SQLModel, schemas Pydantic, endpoints autenticados bajo `/inventory` y seed idempotente en `services/api/nexova_suppliers/`.
+- El stock calculado y las validaciones de órdenes se acotan por activo y oficina; no se permite mezclar movimientos entre Valencia y Miami.
+- TinyDB conserva la autenticación existente; cada usuario obtiene un UUID persistente para atribuir entradas y salidas. Los activos y las órdenes se preparan para Supabase/PostgreSQL mediante `DATABASE_URL`.
+- `sqlmodel` y `psycopg2-binary` están declarados e instalados en el proyecto API; `uv.lock` fue actualizado.
+- Verificación realizada: OpenAPI publica los cinco endpoints de inventario; las 5 pruebas nuevas pasan (stock inicial y calculado, bloqueo de salidas inválidas, oficina, validación de asignación/consumo, mínimos del seed y UUID estable de TinyDB).
+- Verificaci?n de suite: los 18 archivos de prueba expl?citos de la API pasan (`18 passed`). La ejecuci?n por directorio a?n no puede recorrer varias carpetas temporales protegidas por permisos de Windows; se evit? el recorrido y el proveedor de temporales para completar la suite disponible.
+- Aceptaci?n en vivo contra Supabase: endpoints probados con autenticaci?n temporal; lectura de activos/?rdenes, creaci?n de activo, entrada, salida v?lida y rechazo de salida excesiva (`400`) pasaron. Se verific? que `user_uuid` coincide con TinyDB y que las FK apuntan a activos. El seed se ejecut? de nuevo sin duplicar; quedan 6 activos, 4 entradas y 3 salidas. Los registros QA y usuarios temporales se eliminaron.
+- Se retiró una línea suelta que causaba `IndentationError` en `models.py` y se restauró el helper `get_setting` faltante en `config.py`; ambos impedían importar la API antes de esta integración.
+
 ## Baseline Status
 
 **Milestone:** Public website and talent registration  
@@ -7,12 +18,16 @@
 
 ## Implemented
 
+### Frontend
 - `index.html` contains a Spanish corporate landing page with service descriptions, responsive Tailwind utility classes, images with alt text, and Organization JSON-LD.
 - `application.html` contains a company-services diagnostic form.
 - `validation.js` validates fields in the company form, exposes field/status messages, supports reset, and simulates successful submission in the browser.
 - Root TypeScript collection/search/transformation/validation utilities and npm typecheck/build scripts are present under `src/`.
 - `uis/website/` is an independent Next.js public website with a responsive corporate homepage, reusable header/service/section/footer components, organization JSON-LD, company services, and contact details.
 - `uis/backoffice/` is a separate Next.js app and layout with visible company KPIs, department signals, department filtering, text search, and a computed support-SLA gap. It labels its figures as briefing reference data, not live metrics.
+- Both frontend apps have per-app READMEs and run/build/lint scripts.
+- `scripts/analyze.py` analyzes incident CSV files, reports validation failures and aggregate metrics without exposing customer emails, and optionally exports one metric per row.
+- `services/api/` shares that analysis with a local HTTP API, and `uis/backoffice/` provides an incident upload, summary and CSV export through server-side proxy routes. The latest aggregate report is stored in process memory only.
 - `uis/backoffice/app/suppliers/page.tsx` provides the supplier directory with country/category filters, supplier creation, rate edits, and status changes. Its Next.js API routes forward the localStorage JWT as a Bearer token; the API listing adds TinyDB document IDs to every supplier.
 - `PUT /users/{user_id}` now updates account email and role with ownership/admin checks. Profile fields remain under `/profiles`; duplicate emails return 409. Added persistence and permission coverage in `services/api/tests/test_user_updates.py`.
 - User roles are `admin`, `manager`, and `user`. Admins can assign roles when creating users and changing roles; new users default to `user`. `GET /users/` is admin-only and returns password-free results. ASGI-level tests cover login, 401/403 behavior, profiles, user CRUD, and protected supplier access.
@@ -22,6 +37,16 @@
 
 ## Internal Authentication Verification
 
+### Frontend (Verified ✓)
+- `npm run build --prefix uis/website` — passed.
+- `npm run build --prefix uis/backoffice` — passed.
+- `npm run lint --prefix uis/website` — passed.
+- `npm run lint --prefix uis/backoffice` — passed.
+- Local HTTP smoke tests for both `/` routes — returned 200 and contained the expected Nexova content.
+- Website Organization JSON-LD — parsed successfully; canonical URL and both office addresses were present.
+- `python -m unittest discover -s scripts -p 'test_analyze.py' -v` — passed; synthetic incident data reproduces the briefing's aggregate values and exercises export and privacy checks.
+- `python scripts/analyze.py incidents-nexova.csv` — verified against the provided CSV: all totals, invalid-record reasons, category and status distributions, and satisfaction values match the incident briefing.
+- Backoffice lint and production build passed in a temporary dependency installation. HTTP checks through the backoffice proxy verified the briefing metrics, CSV export, invalid and empty uploads, and rejection of an outdated export.
 - `npm run lint` and an isolated TypeScript check pass for `uis/backoffice/`.
 - `npm run build` also passes for `uis/backoffice/` when run with access to Google Fonts.
 - Installed tracker dependencies from its existing lockfile; its lint and production build both pass. `npm ci` reported 12 dependency audit findings (7 moderate, 4 high, 1 critical), but a subsequent `npm audit --json` returned zero vulnerabilities. The lockfile was not modified and no automatic fixes were applied. Next.js also warns that multiple lockfiles make its inferred Turbopack root ambiguous.
@@ -30,6 +55,13 @@
 
 - `npm run build` from `uis/backoffice/` completes successfully with Next.js 16.3.4; the build includes `/suppliers` and the authenticated supplier API proxy routes.
 - The production build required network access to fetch the Google Fonts already imported by `app/layout.tsx`.
+
+## Password Recovery and Change
+
+- Added `POST /auth/forgot-password`, `/reset-password`, and authenticated `/change-password`. Reset links are signed JWTs with configurable 15–60 minute expiry, stored one-time identifiers, and invalidation after password changes. Forgot-password responds with the same 200 payload for known and unknown emails.
+- Added Resend delivery through `RESEND_API_KEY` and optional `RESEND_FROM_EMAIL`; reset URLs use `FRONTEND_BASE_URL`. Variable names and safe placeholders are documented in the root `.env.example` and API README.
+- Added backoffice pages at `/forgot-password`, `/reset-password`, and `/account/change-password`, plus the login recovery link. The authenticated change proxy forwards the HTTP-only session cookie as Bearer authorization.
+- Verification: API password recovery/email tests pass (4 tests), including expired/reused token rejection, password persistence, generic forgot response, authenticated password change, and a mocked Resend HTTP request containing the link. `npm run build` in `uis/backoffice/` completes and includes all three pages and API proxies. Actual inbox delivery still requires a registered test recipient and was not externally verified.
 
 ## Authentication System (New)
 
@@ -129,12 +161,34 @@
   - User-Profile auto-creation working
   - FastAPI app initialization successful
 
-## Known Gaps Against the Current Context
+### Backend API (Verified ✓)
+- `uv add` all dependencies: fastapi, uvicorn, tinydb, pydantic, bcrypt, python-jose[cryptography], email-validator, pydantic-settings — installed.
+- API server starts with `uv run uvicorn main:app --port 8000` — confirmed running at http://localhost:8000.
+- Health endpoint `/health` — returns 200 with service info.
+- User registration `POST /users` — creates user + profile with bcrypt-hashed password, returns 201.
+- Login `POST /auth/login` — accepts email/password, returns JWT token with 30-min TTL, status 200.
+- Authentication `/auth/me` with valid token — returns user email, role, profile, status 200.
+- Protected endpoint without token — returns 403 "Not authenticated".
+- Protected endpoint with invalid token — returns 401 "Invalid or expired token".
+- Duplicate email registration — returns 400 "Email already registered".
+- Wrong password login — returns 401 "Invalid email or password".
+- User list `GET /users` (protected) — returns all users, status 200.
+- User detail `GET /users/{id}` (protected) — returns user with profile, status 200.
+- Profile get `GET /profiles/me` (protected) — returns user's profile, status 200.
+- Profile update `PUT /profiles/me` (protected) — updates name/phone/address, returns 200.
+- Interactive docs `/docs` — Swagger UI loads successfully.
+- Python syntax check — all modules compile without errors.
+- File structure — `/services/` organized with core, auth, users, profiles packages.
+
+### Test Scripts
+- `test_api.sh` created with curl-based endpoint tests (executable).
+- Manual verification tests completed successfully (registration → login → protected endpoints).
 
 - The form collects company and service-request details; it does not collect the required candidate profile fields from `CONTEXT.md`.
 - The original root landing page CTA leads to that company-services form. The new `uis/website/` has a separate talent contact anchor, but currently uses email rather than a structured candidate form.
 - The current simulated success copy and validation rules belong to the company inquiry flow, not the candidate flow.
 - The original root landing page JSON-LD has a placeholder URL (`https://example.com`). The new `uis/website/` includes the Nexova organization fields from the context.
+- Executive dashboard metrics are static briefing facts. The incident API is a separate local service without authentication or durable storage; it is not production-ready or connected to an external system.
 - Backend is now available but not yet wired to frontends. Candidate registration form needs to call POST /auth/register and manage JWT tokens.
 - A public deployment and PageSpeed Insights result have not been verified. Do not claim the performance acceptance threshold is met.
 
@@ -168,6 +222,14 @@
 
 Update this file after completing a meaningful implementation or verification step. Record only verified outcomes; keep unfinished or externally dependent checks explicitly marked as pending.
 
+
+## Supplier Directory Acceptance Review (2026-11-22)
+
+- Tightened supplier input validation: unknown fields (including client-supplied updated_at) are rejected, status/country/category use enums, rates must be finite and positive, categories require at least one item, and contact email/currency-country pairing are validated.
+- Supplier create/get/update responses include the TinyDB document ID. Supplier creation and rate changes generate a UTC updated_at; filters validate input and combine country/category criteria.
+- Seeder now fills missing briefing entries by name without duplicates, reports inserted and total counts, closes the database reliably, and runs against an injectable DB path. Removed employee names from supplier fixture notes.
+- Backoffice supplier table now shows all briefing fields, including notes and timestamp, and highlights renewals within 60 days.
+- Verification: uv run pytest -p no:cacheprovider tests/test_auth_http.py tests/test_supplier_seed.py -q passes (5 tests); npm run build in uis/backoffice passes; git diff --check passes.
 ## Centralized Incident Manager (New Milestone)
 
 - Added the `Incident` model fields, allowed values, UTC timestamps, TinyDB persistence, lifecycle transition rules, and JWT-protected `/api/incidents` endpoints for create, list/filter, detail, status update, and summary.
@@ -179,6 +241,7 @@ Update this file after completing a meaningful implementation or verification st
 - Backoffice ESLint and TypeScript checks pass. The production Next build succeeds when the existing Google Fonts import can access the network.
 - Completed browser acceptance against an isolated local database: login, empty summary, branch-origin highlighting and helper text, incident creation, list display, `open` -> `in_progress` -> `resolved` transitions, and summary totals by status, category, origin, and branch. The browser test used fictional data and its local database was removed afterward.
 
+Building-Bullet-Proof-Applications
 ## Error-handling feedback follow-up (2026-12-02)
 
 - Candidate tracker API failures now use safe, actionable messages instead of displaying raw response text or HTTP 500 details. Candidate detail loading, status/stage updates, and note create/delete operations show busy states, recoverable errors, and retry guidance; candidate and note loads have explicit retry controls.
@@ -195,4 +258,12 @@ Update this file after completing a meaningful implementation or verification st
 - Full API coverage run passes 45 tests with 91% total coverage (auth 97%, dependencies 67%, routes 92%). Replaced the deprecated Starlette HTTP 422 status constant with `HTTP_422_UNPROCESSABLE_CONTENT`; rerunning all 45 tests completed without warnings. The commands and current counts are recorded in root `TESTING.md`.
 - Confirmed `uv run --offline pytest -q` from `services/api/` passes 38 unit tests with 7 integration tests deselected; `uv lock --offline --check` passes. Backoffice ESLint and `npx tsc --noEmit` also pass with the Jest setup and tests included.
 - Backoffice's package lock passes `npm ls --package-lock-only --depth=0`. A clean isolated `npm ci` completed and installed 590 packages. npm warned that install scripts for optional `@parcel/watcher` and `unrs-resolver` require approval and were skipped. Jest passes 19 tests with 100% coverage for `lib/auth-client.ts`.
+
+## Inventory Backoffice Interface
+
+- Added authenticated product/stock, inbound order, outbound order, and read-only order history screens under `/backoffice/inventory/`.
+- Centralized inventory requests in `uis/backoffice/lib/inventory.ts`; requests use the existing Bearer-token helper and display API errors. Outbound forms show the selected product's current stock and warn when the requested amount exceeds it; server validation remains authoritative.
+- The product list highlights zero stock and low stock (1-3 units); the UI threshold is documented in the component and backoffice README.
+- Verification: targeted ESLint and `npx tsc --noEmit` pass. Full ESLint reports existing errors in `components/supplier-directory.tsx`. The first sandboxed build could not reach the existing Google Fonts imports; rerunning outside the restricted process environment completed successfully and included all four inventory routes. The development server is running at `http://localhost:3001`, and `/backoffice/inventory/products` returns HTTP 200. No tests were run.
+ main
 

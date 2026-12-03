@@ -1,6 +1,8 @@
 node_modules/
 dist/
 *.log
+.env
+data/
 # Python
 __pycache__/
 *.py[cod]
@@ -22,6 +24,11 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
+
+# Keep the supplier API proxy as tracked backoffice source despite the generic lib/ rule.
+!uis/backoffice/lib/
+uis/backoffice/lib/*
+!uis/backoffice/lib/supplier-proxy.ts
 
 # Virtual environments
 venv/

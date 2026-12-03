@@ -29,11 +29,7 @@ def create_supplier(
     **Protegido:** Requiere token JWT válido.
     Solo usuarios autenticados pueden crear proveedores.
     """
-    try:
-        created = db.create_supplier(supplier)
-        return created
-    except Exception as e:
-        raise HTTPException(status_code=422, detail=str(e))
+    return db.create_supplier(supplier)
 
 @router.get("", response_model=List[dict])
 def list_suppliers(
