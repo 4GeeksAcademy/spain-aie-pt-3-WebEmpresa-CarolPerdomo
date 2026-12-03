@@ -79,7 +79,15 @@ def register(user_data: UserCreate, db: SuppliersDB = Depends(get_db)):
 @router.post("/forgot-password", status_code=status.HTTP_200_OK)
 def forgot_password(payload: ForgotPasswordRequest, http_request: Request, background_tasks: BackgroundTasks, db: SuppliersDB = Depends(get_db)):
     """Send a single-use reset link without revealing whether the email exists."""
-    user = db.get_user_by_email(payload.email)
+    try:
+        user = db.get_user_by_email(payload.email)
+    except Exception as error:
+        logger.error("Password reset lookup failed (%s)", type(error).__name__)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="No se pudo procesar la solicitud. Inténtalo más tarde.",
+        ) from None
+
     db.record_password_audit("reset_requested", get_client_ip(http_request), user['id'] if user else None)
     if user:
         token = secrets.token_urlsafe(32)

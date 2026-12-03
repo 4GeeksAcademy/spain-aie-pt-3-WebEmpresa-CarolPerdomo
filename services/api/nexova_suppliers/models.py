@@ -111,6 +111,8 @@ class CategoryEnum(str, Enum):
     IT_AND_SOFTWARE = "it_and_software_licenses"
 
 class SupplierBase(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(..., min_length=1)
     country: CountryEnum
     categories: List[CategoryEnum] = Field(..., min_length=1)
@@ -153,6 +155,18 @@ class SupplierUpdate(BaseModel):
 
     monthly_rate: Optional[float] = Field(None, gt=0)
     status: Optional[StatusEnum] = None
+
+
+class SupplierRateUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    monthly_rate: float = Field(..., gt=0, allow_inf_nan=False)
+
+
+class SupplierStatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: StatusEnum
 
 
 # ============ Incident Management Models ============

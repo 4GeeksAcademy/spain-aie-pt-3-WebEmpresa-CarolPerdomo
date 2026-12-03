@@ -187,3 +187,12 @@ Update this file after completing a meaningful implementation or verification st
 - Automated validation: `npm run lint` passes in Talent Pipeline Tracker and Backoffice; Backoffice ESLint now ignores its generated `coverage/` report directory. `npx tsc --noEmit` passes in both apps (Backoffice result reported by the user, Tracker run here); `uv run --project services/api pytest services/api/tests` passes (9 tests, reported by the user).
 - Production builds pass for both Talent Pipeline Tracker and Backoffice; both Next.js route summaries completed successfully.
 
+## Testing deliverable follow-up (2026-12-02)
+
+- Restored direct API unit tests and ASGI integration tests from `feature/error-handling-audit`, adapting token tests to the current random, hashed reset-token design. Current count: 38 unit tests and 7 integration tests pass.
+- The tests exposed and fixed three current gaps: safe handling of password-reset account lookup failures, rejection of unknown supplier fields/invalid filters, and an isolated idempotent supplier seed. Removed an employee name from a supplier seed note.
+- Added reproducible Backoffice Jest configuration, scripts, lockfile entries, and cases for `apiErrorMessage` in addition to the auth-client tests. Jest passes 19 tests with 100% statements, branches, functions, and lines for `lib/auth-client.ts`.
+- Full API coverage run passes 45 tests with 91% total coverage (auth 97%, dependencies 67%, routes 92%). Replaced the deprecated Starlette HTTP 422 status constant with `HTTP_422_UNPROCESSABLE_CONTENT`; rerunning all 45 tests completed without warnings. The commands and current counts are recorded in root `TESTING.md`.
+- Confirmed `uv run --offline pytest -q` from `services/api/` passes 38 unit tests with 7 integration tests deselected; `uv lock --offline --check` passes. Backoffice ESLint and `npx tsc --noEmit` also pass with the Jest setup and tests included.
+- Backoffice's package lock passes `npm ls --package-lock-only --depth=0`. A clean isolated `npm ci` completed and installed 590 packages. npm warned that install scripts for optional `@parcel/watcher` and `unrs-resolver` require approval and were skipped. Jest passes 19 tests with 100% coverage for `lib/auth-client.ts`.
+
