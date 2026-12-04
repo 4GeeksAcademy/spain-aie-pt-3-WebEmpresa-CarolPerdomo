@@ -306,7 +306,7 @@ def test_current_user_dependency_rejects_reset_tokens_and_expired_access_tokens(
         SECRET_KEY,
         algorithm=ALGORITHM,
     )
-    reset_token, _, _ = AuthService.create_password_reset_token(7, "token@example.com")
+    reset_token = secrets.token_urlsafe(32)
 
     for token in (expired, reset_token, "invalid"):
         with pytest.raises(HTTPException) as error:

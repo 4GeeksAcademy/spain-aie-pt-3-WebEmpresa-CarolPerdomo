@@ -174,6 +174,18 @@ class SupplierStatusUpdate(BaseModel):
     status: Optional[StatusEnum] = None
 
 
+class SupplierRateUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    monthly_rate: float = Field(..., gt=0, allow_inf_nan=False)
+
+
+class SupplierStatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: StatusEnum
+
+
 # ============ Incident Management Models ============
 
 class IncidentStatusEnum(str, Enum):

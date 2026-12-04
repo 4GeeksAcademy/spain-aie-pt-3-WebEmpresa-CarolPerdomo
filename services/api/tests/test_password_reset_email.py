@@ -5,6 +5,7 @@ from nexova_suppliers import email_service
 
 def test_resend_request_contains_reset_link_without_exposing_secret(monkeypatch):
     captured = {}
+
     monkeypatch.setenv("RESEND_API_KEY", "test-key-never-printed")
     monkeypatch.setenv("EMAIL_FROM", "Nexova <test@example.com>")
 
@@ -24,7 +25,11 @@ def test_resend_request_contains_reset_link_without_exposing_secret(monkeypatch)
         captured["timeout"] = timeout
         return Response()
 
+
     monkeypatch.setattr(email_service, "urlopen", fake_urlopen)
+
+    monkeypatch.setattr(email_service.urllib.request, "urlopen", fake_urlopen)
+
     reset_url = "https://backoffice.example/reset-password?token=signed-token"
     email_service.send_password_reset_email("person@example.com", reset_url)
 

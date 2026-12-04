@@ -86,4 +86,48 @@ describe("Backoffice auth client", () => {
     jest.mocked(fetch).mockRejectedValueOnce(new TypeError("network unavailable"));
     await expect(authClient.apiFetch("/api/auth/me")).rejects.toThrow("network unavailable");
   });
+
+  describe("apiErrorMessage", () => {
+    const fallback = "No se pudo completar la operación.";
+
+    it("uses the fallback for server errors without reading their body", async () => {
+      await expect(authClient.apiErrorMessage(new Response("secret", { status: 500 }), fallback)).resolves.toBe(fallback);
+    });
+
+    it("returns a safe, trimmed validation message", async () => {
+      const response = Response.json({ detail: "  Correo no válido  " }, { status: 422 });
+
+      await expect(authClient.apiErrorMessage(response, fallback)).resolves.toBe("Correo no válido");
+    });
+
+    it.each([
+      ["empty detail", { detail: " " }],
+      ["server detail", { detail: "Internal Server Error" }],
+      ["technical status", { detail: "Request failed with HTTP 502" }],
+      ["non-string detail", { detail: 42 }],
+      ["missing detail", { message: "not a detail" }],
+      ["empty validation errors", { detail: [] }],
+      ["malformed validation errors", { detail: [{ loc: ["body"] }] }],
+    ])("uses the fallback for %s", async (_case, body) => {
+      await expect(authClient.apiErrorMessage(Response.json(body, { status: 400 }), fallback)).resolves.toBe(fallback);
+    });
+
+    it("summarizes field errors from the already parsed body", async () => {
+      const response = new Response("body already read", { status: 422 });
+      await response.text();
+
+      await expect(authClient.apiErrorMessage(response, fallback, {
+        detail: [{ msg: "value error, invalid email" }, { msg: "password too short" }, null],
+      })).resolves.toBe("Revisa los datos: invalid email; password too short");
+    });
+
+    it("falls back when the response body is malformed or already consumed", async () => {
+      const malformed = new Response("{", { status: 400 });
+      const consumed = new Response("{}", { status: 400 });
+      await consumed.text();
+
+      await expect(authClient.apiErrorMessage(malformed, fallback)).resolves.toBe(fallback);
+      await expect(authClient.apiErrorMessage(consumed, fallback)).resolves.toBe(fallback);
+    });
+  });
 });
