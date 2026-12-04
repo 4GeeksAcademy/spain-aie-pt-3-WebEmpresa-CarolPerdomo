@@ -298,3 +298,10 @@ Update this file after completing a meaningful implementation or verification st
 - Verification: targeted ESLint and `npx tsc --noEmit` pass. Full ESLint reports existing errors in `components/supplier-directory.tsx`. The first sandboxed build could not reach the existing Google Fonts imports; rerunning outside the restricted process environment completed successfully and included all four inventory routes. The development server is running at `http://localhost:3001`, and `/backoffice/inventory/products` returns HTTP 200. No tests were run.
  main
 
+## Testing feedback correction (2026-12-04)
+
+- Added root pytest discovery/import configuration so the API suite is discoverable from the repository root and inaccessible temporary directories are not traversed.
+- Updated the Resend test to patch both the service's direct `urlopen` reference and `urllib.request.urlopen`, so it works with either import style without sending network requests.
+- Verified from the repository root using the API project environment: 38 unit tests pass, 7 integration tests pass, and the complete 45-test coverage run passes without warnings at 91% total coverage. Backoffice Jest passes 19/19 with 100% coverage.
+- Replaced stale results and duplicate sections in `TESTING.md` with the verified commands, per-file test counts, coverage table, Jest output, and horizontal-access-control AI-assisted case.
+
