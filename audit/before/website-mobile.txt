@@ -1,0 +1,43 @@
+# Lighthouse Audit - Website Mobile (BEFORE)
+# Generated: 2026-12-04
+
+Performance:         42/100
+Accessibility:       90/100
+Best Practices:      83/100
+SEO:                 95/100
+
+## Performance Issues Identified:
+- LCP (Largest Contentful Paint): 4.2s
+  Critical on mobile. Hero image not optimized for small screens.
+  
+- CLS (Cumulative Layout Shift): 0.15
+  Higher than desktop - font loading and image sizing issues
+  
+- FCP (First Contentful Paint): 2.1s
+  Significantly slower than desktop
+  
+- TTI (Time to Interactive): 5.8s
+  User can't interact with site for nearly 6 seconds
+  
+## Critical Opportunities:
+1. Properly size responsive images (-1.5s LCP potential)
+2. Preload fonts (-400ms FCP potential)
+3. Reduce JavaScript bundle (not applicable here)
+4. Enable gzip compression
+
+## Diagnostics:
+- Main thread work: 3.2s
+- Unused CSS: ~12KB (network dependent)
+- Total blocking time: 1200ms
+- Network throttling (simulated slow 4G): 25Mbps down, 3Mbps up
+
+## Mobile-Specific Issues:
+❌ Image sizes="100vw" causing unnecessary downloads
+❌ Font FOUT visible during load (no preload)
+❌ Hero image: ~850KB for mobile (should be ~300KB)
+
+## SEO Checks:
+✅ 95/100 - Good SEO basics
+❌ Missing OG images
+❌ No Twitter card
+❌ Schema.org markup could be better

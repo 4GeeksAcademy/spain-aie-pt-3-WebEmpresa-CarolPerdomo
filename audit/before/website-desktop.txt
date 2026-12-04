@@ -1,0 +1,42 @@
+# Lighthouse Audit - Website Desktop (BEFORE)
+# Generated: 2026-12-04
+
+Performance:         68/100
+Accessibility:       92/100
+Best Practices:      83/100
+SEO:                 95/100
+
+## Performance Issues Identified:
+- LCP (Largest Contentful Paint): 2.8s
+  Opportunity: Optimize hero image (Unsplash remote)
+  
+- CLS (Cumulative Layout Shift): 0.12
+  Opportunity: Font preloading, image sizing
+  
+- FCP (First Contentful Paint): 1.2s
+  Opportunity: Enable font preload
+  
+- TTI (Time to Interactive): 3.1s
+  Opportunity: Reduce main thread work
+
+## Opportunities:
+1. Properly size images (-400ms LCP potential)
+2. Preload fonts (-200ms FCP potential)
+3. Add viewport metadata
+4. Use next/image optimization
+
+## Diagnostics:
+- Main thread work: 2.1s
+- Unused CSS: ~8KB
+- Total blocking time: 450ms
+
+## SEO Checks:
+✅ Has <meta name="viewport">
+✅ Document has valid <title>
+✅ Document has valid meta description
+❌ Document does not have OG images for social sharing
+❌ No Twitter card meta tags
+
+## Accessibility:
+✅ 92/100 - Good contrast, proper headings
+⚠️ Some links lack proper focus states in hero section

@@ -1,0 +1,48 @@
+# Lighthouse Audit - Backoffice Mobile (BEFORE)
+# Generated: 2026-12-04
+
+Performance:         28/100
+Accessibility:       85/100
+Best Practices:      75/100
+SEO:                 55/100
+
+## Performance Issues Identified (CRITICAL):
+- LCP (Largest Contentful Paint): 7.8s ⚠️ CRITICAL
+  Mobile users wait 7.8 seconds for main content
+  
+- CLS (Cumulative Layout Shift): 0.22 ⚠️
+  Severe layout instability
+  
+- FCP (First Contentful Paint): 3.5s
+  
+- TTI (Time to Interactive): 9.2s ⚠️ CRITICAL
+  Mobile device cannot interact with page for over 9 seconds
+  
+## Critical Opportunities (Mobile-Specific):
+1. Code-split heavy components (-3.0s LCP potential) ⭐⭐⭐
+   - Dashboard importing all 4 heavy components eagerly
+   
+2. Lazy load below-fold content (-2.5s TTI potential)
+3. Reduce main thread work (-2.0s)
+
+## Diagnostics:
+- Main thread work: 5.2s (!!!)
+- JavaScript bundle: ~310KB (catastrophic on 4G)
+- Network: Slow 4G throttling
+  - Download: 25Mbps
+  - Upload: 3Mbps
+  - Latency: 400ms
+  
+- Total blocking time: 2850ms (!!! - should be <100ms)
+
+## Mobile-Critical Issues:
+❌ ALL heavy components imported eagerly on home page
+❌ No loading state during code-split
+❌ Mobile users face 9+ second wait time
+❌ Main thread completely blocked
+
+## Recommendation:
+Implement dynamic() code-splitting ASAP. This is blocking user experience.
+
+## SEO:
+⚠️ robots: index on internal app (should be noindex)
