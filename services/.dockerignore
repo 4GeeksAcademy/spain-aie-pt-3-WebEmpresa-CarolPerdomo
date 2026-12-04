@@ -1,0 +1,12 @@
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.uv-cache*
+**/.venv
+**/venv
+**/dist
+**/build
+**/coverage
+**/data
+**/.env*
+**/*.log
