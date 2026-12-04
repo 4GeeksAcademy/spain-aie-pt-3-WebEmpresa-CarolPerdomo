@@ -101,3 +101,36 @@ class MeResponse(BaseModel):
     email: str
     role: UserRole
     profile: Optional[ProfileResponse] = None
+
+
+class HealthResponse(BaseModel):
+    """Schema for health check response"""
+    status: str = "ok"
+    service: str
+    version: str
+
+
+class UserRegistrationResponse(BaseModel):
+    """Schema for user registration response (minimal fields, no profile)"""
+    id: str
+    email: str
+    role: UserRole
+
+
+class AuthRegisterRequest(BaseModel):
+    """Schema for auth registration request (email and password only)"""
+    email: EmailStr
+    password: str = Field(..., min_length=8)
+
+    @validator("password")
+    def password_valid(cls, v):
+        if len(v) < 8:
+            raise ValueError("Password must be at least 8 characters long")
+        return v
+
+
+class AuthRegisterResponse(BaseModel):
+    """Schema for auth registration response (token-based, like login)"""
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int
