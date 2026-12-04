@@ -9,118 +9,21 @@ import { api } from "@/lib/api";
 import { candidateName, candidatePosition, stages, stageLabels, statuses, statusLabels, type Candidate, type Note, type Stage, type Status } from "@/types";
 
 export default function CandidateDetail({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
-  const [candidate, setCandidate] = useState<Candidate | null>(null);
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [notesLoading, setNotesLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
-  const [notesError, setNotesError] = useState("");
-  const [actionError, setActionError] = useState("");
-  const [note, setNote] = useState("");
-  const [feedback, setFeedback] = useState("");
-  const [editing, setEditing] = useState(false);
-  const [savingWorkflow, setSavingWorkflow] = useState(false);
-  const [savingNote, setSavingNote] = useState(false);
-  const [deletingNoteId, setDeletingNoteId] = useState<number | null>(null);
-
-  const loadCandidate = useCallback(async () => {
-    try {
-      setCandidate(await api.getCandidate(id));
-    } catch (cause) {
-      setLoadError(cause instanceof Error ? cause.message : "No se pudo cargar la candidatura. Inténtalo de nuevo.");
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
-
-  const loadNotes = useCallback(async () => {
-    try {
-      setNotes(await api.getNotes(id));
-    } catch (cause) {
-      setNotesError(cause instanceof Error ? cause.message : "No se pudieron cargar las notas. Inténtalo de nuevo.");
-    } finally {
-      setNotesLoading(false);
-    }
-  }, [id]);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void loadCandidate();
-      void loadNotes();
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [loadCandidate, loadNotes]);
-
-  function retryCandidateLoad() {
-    setLoading(true);
-    setLoadError("");
-    void loadCandidate();
-  }
-
-  function retryNotesLoad() {
-    setNotesLoading(true);
-    setNotesError("");
-    void loadNotes();
-  }
-
-  async function update(field: "status" | "stage", value: Status | Stage) {
-    if (!candidate || savingWorkflow) return;
-    setSavingWorkflow(true);
-    setActionError("");
-    setFeedback("");
-    try {
-      setCandidate(await api.updateCandidate(candidate.id, { [field]: value }));
-      setFeedback("Cambio guardado correctamente.");
-    } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "No se guardó el cambio.";
-      setActionError(`${message} Selecciona de nuevo el estado o la etapa para reintentarlo.`);
-    } finally {
-      setSavingWorkflow(false);
-    }
-  }
-
-  async function addNote(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!note.trim() || savingNote) return;
-    setSavingNote(true);
-    setActionError("");
-    setFeedback("");
-    try {
-      const created = await api.addNote(id, note.trim());
-      setNotes((current) => [created, ...current]);
-      setNote("");
-      setFeedback("Nota añadida.");
-    } catch (cause) {
-      setActionError(cause instanceof Error ? `${cause.message} El texto sigue en el campo para que puedas reintentarlo.` : "No se pudo añadir la nota. El texto sigue en el campo para que puedas reintentarlo.");
-    } finally {
-      setSavingNote(false);
-    }
-  }
-
-  async function removeNote(noteId: number) {
-    if (deletingNoteId !== null) return;
-    setDeletingNoteId(noteId);
-    setActionError("");
-    setFeedback("");
-    try {
-      await api.removeNote(id, noteId);
-      setNotes((current) => current.filter((item) => item.id !== noteId));
-      setFeedback("Nota eliminada.");
-    } catch (cause) {
-      setActionError(cause instanceof Error ? `${cause.message} Puedes volver a intentarlo con el botón Eliminar.` : "No se pudo eliminar la nota. Puedes volver a intentarlo.");
-    } finally {
-      setDeletingNoteId(null);
-    }
-  }
-
-  if (loading) return <main className="shell"><div className="state" role="status">Cargando candidatura…</div></main>;
-  if (loadError || !candidate) return <main className="shell"><Link className="back-link" href="/">← Volver al listado</Link><div className="state state-error" role="alert">{loadError || "No se encontró la candidatura."}</div><button className="button button-primary" onClick={retryCandidateLoad}>Reintentar carga</button></main>;
-
-  return <main className="shell">
-    <div className="detail-nav"><Link className="back-link" href="/">← Volver al listado</Link><SessionNav /></div>
-    <header className="detail-header"><div><p className="eyebrow">CANDIDATURA #{candidate.id}</p><h1>{candidateName(candidate)}</h1><p className="detail-subtitle">{candidatePosition(candidate)} · {candidate.email}</p></div><div className="detail-badges"><StatusBadge value={candidate.status} /><StatusBadge value={candidate.stage} kind="stage" /></div></header>
-    {actionError && <p className="form-error" role="alert">{actionError}</p>}
+  const { id } = use(params); const [candidate, setCandidate] = useState<Candidate | null>(null); const [notes, setNotes] = useState<Note[]>([]); const [loading, setLoading] = useState(true); const [notesLoading, setNotesLoading] = useState(true); const [notesError, setNotesError] = useState(""); const [error, setError] = useState(""); const [note, setNote] = useState(""); const [feedback, setFeedback] = useState(""); const [editing, setEditing] = useState(false);
+  const loadNotes = useCallback(() => api.getNotes(id), [id]);
+  const handleNotesResult = useCallback((request: Promise<Note[]>, isActive: () => boolean = () => true) => {
+    return request.then((loaded) => { if (isActive()) setNotes(loaded); })
+      .catch((cause) => { if (isActive()) setNotesError(cause instanceof Error ? cause.message : "No se pudieron cargar las notas."); })
+      .finally(() => { if (isActive()) setNotesLoading(false); });
+  }, []);
+  useEffect(() => { let active = true; api.getCandidate(id).then((data) => { if (active) setCandidate(data); }).catch((err) => { if (active) setError(err instanceof Error ? err.message : "No se pudo cargar la candidatura."); }).finally(() => { if (active) setLoading(false); }); void handleNotesResult(loadNotes(), () => active); return () => { active = false; }; }, [id, loadNotes, handleNotesResult]);
+  const retryNotes = () => { setNotesLoading(true); setNotesError(""); void handleNotesResult(loadNotes()); };
+  const update = async (field: "status" | "stage", value: Status | Stage) => { if (!candidate) return; try { const updated = await api.updateCandidate(candidate.id, { [field]: value }); setCandidate(updated); setFeedback("Cambio guardado correctamente."); } catch (err) { setFeedback(err instanceof Error ? err.message : "No se pudo actualizar."); } };
+  const addNote = async (event: React.FormEvent) => { event.preventDefault(); if (!note.trim()) return; try { const created = await api.addNote(id, note.trim()); setNotes((current) => [created, ...current]); setNote(""); setFeedback("Nota añadida."); } catch (err) { setFeedback(err instanceof Error ? err.message : "No se pudo añadir la nota."); } };
+  const removeNote = async (noteId: number) => { try { await api.removeNote(id, noteId); setNotes((current) => current.filter((item) => item.id !== noteId)); setFeedback("Nota eliminada."); } catch (err) { setFeedback(err instanceof Error ? err.message : "No se pudo eliminar la nota."); } };
+  if (loading) return <main className="shell"><div className="state">Cargando candidatura...</div></main>;
+  if (error || !candidate) return <main className="shell"><Link className="back-link" href="/">← Volver al listado</Link><div className="state state-error" role="alert">{error || "Candidatura no encontrada."}</div></main>;
+  return <main className="shell"><div className="detail-nav"><Link className="back-link" href="/">← Volver al listado</Link><SessionNav /></div><header className="detail-header"><div><p className="eyebrow">CANDIDATURA #{candidate.id}</p><h1>{candidateName(candidate)}</h1><p className="detail-subtitle">{candidatePosition(candidate)} · {candidate.email}</p></div><div className="detail-badges"><StatusBadge value={candidate.status} /><StatusBadge value={candidate.stage} kind="stage" /></div></header>
     {feedback && <p className="feedback" role="status">{feedback}</p>}
     <div className="detail-grid">
       <section className="panel">
@@ -135,10 +38,6 @@ export default function CandidateDetail({ params }: { params: Promise<{ id: stri
       </section>
       <aside className="panel workflow"><p className="eyebrow">WORKFLOW</p><h2>Actualizar proceso</h2><label>Estado<select disabled={savingWorkflow} value={candidate.status} onChange={(event) => void update("status", event.target.value as Status)}>{statuses.map((value) => <option value={value} key={value}>{statusLabels[value]}</option>)}</select></label><label>Etapa<select disabled={savingWorkflow} value={candidate.stage} onChange={(event) => void update("stage", event.target.value as Stage)}>{stages.map((value) => <option value={value} key={value}>{stageLabels[value]}</option>)}</select></label>{savingWorkflow && <p role="status" className="state">Guardando cambio…</p>}</aside>
     </div>
-    <section className="panel notes">
-      <div className="section-heading"><div><p className="eyebrow">SEGUIMIENTO INTERNO</p><h2>Notas del proceso</h2></div><span className="note-count">{notes.length} notas</span></div>
-      <form className="note-form" onSubmit={addNote}><textarea value={note} onChange={(event) => setNote(event.target.value)} placeholder="Añade contexto de una llamada o entrevista…" aria-label="Nueva nota" /><button className="button button-primary" disabled={savingNote || !note.trim()}>{savingNote ? "Guardando nota…" : "Añadir nota"}</button></form>
-      {notesLoading ? <div className="state" role="status">Cargando notas…</div> : notesError ? <div className="state state-error" role="alert">{notesError}<div><button className="button button-primary" onClick={retryNotesLoad}>Reintentar carga de notas</button></div></div> : notes.length === 0 ? <div className="state">Todavía no hay notas para esta candidatura.</div> : <div className="notes-list">{notes.map((item) => <article className="note" key={item.id}><div><p>{item.content}</p><small>{item.created_at ? new Date(item.created_at).toLocaleString("es-ES") : "Nota interna"}</small></div><button type="button" className="button button-danger" disabled={deletingNoteId !== null} onClick={() => void removeNote(item.id)}>{deletingNoteId === item.id ? "Eliminando…" : "Eliminar"}</button></article>)}</div>}
-    </section>
+    <section className="panel notes"><div className="section-heading"><div><p className="eyebrow">SEGUIMIENTO INTERNO</p><h2>Notas del proceso</h2></div><span className="note-count">{notes.length} notas</span></div><form className="note-form" onSubmit={addNote}><textarea value={note} onChange={(event) => setNote(event.target.value)} placeholder="Añade contexto de una llamada o entrevista..." aria-label="Nueva nota" /><button className="button button-primary">Añadir nota</button></form>{notesLoading ? <div className="state" role="status">Cargando notas...</div> : notesError ? <div className="state state-error" role="alert">{notesError}<button className="button button-quiet" onClick={retryNotes}>Reintentar</button></div> : notes.length === 0 ? <div className="state">Todavía no hay notas para esta candidatura.</div> : <div className="notes-list">{notes.map((item) => <article className="note" key={item.id}><div><p>{item.content}</p><small>{item.created_at ? new Date(item.created_at).toLocaleString("es-ES") : "Nota interna"}</small></div><button className="button button-danger" onClick={() => removeNote(item.id)}>Eliminar</button></article>)}</div>}</section>
   </main>;
 }

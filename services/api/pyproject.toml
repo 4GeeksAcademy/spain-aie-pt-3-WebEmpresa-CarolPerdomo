@@ -22,6 +22,7 @@ seed = "nexova_suppliers.seed:seed_suppliers"
 
 [dependency-groups]
 dev = [
+    "httpx>=0.28.1",
     "pytest>=7.0.0",
     "pytest-cov>=7.1.0",
 ]

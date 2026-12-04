@@ -36,6 +36,8 @@ def deliver_password_reset_email(email: str, reset_url: str) -> None:
     except EmailDeliveryError as exc:
         # The provider detail is sanitized; never log the user's address, token, or API key.
         logger.warning("Password reset email delivery failed: %s", exc)
+    except Exception as error:
+        logger.error("Password reset email delivery failed (%s)", type(error).__name__)
 
 @router.post("/register", response_model=TokenResponse)
 def register(user_data: UserCreate, db: SuppliersDB = Depends(get_db)):
@@ -75,7 +77,6 @@ def register(user_data: UserCreate, db: SuppliersDB = Depends(get_db)):
         )
     )
 
-
 @router.post("/forgot-password", status_code=status.HTTP_200_OK)
 def forgot_password(payload: ForgotPasswordRequest, http_request: Request, background_tasks: BackgroundTasks, db: SuppliersDB = Depends(get_db)):
     """Send a single-use reset link without revealing whether the email exists."""
@@ -83,19 +84,24 @@ def forgot_password(payload: ForgotPasswordRequest, http_request: Request, backg
         user = db.get_user_by_email(payload.email)
     except Exception as error:
         logger.error("Password reset lookup failed (%s)", type(error).__name__)
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="No se pudo procesar la solicitud. Inténtalo más tarde.",
-        ) from None
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="No se pudo procesar la solicitud. Inténtalo más tarde.") from None
 
-    db.record_password_audit("reset_requested", get_client_ip(http_request), user['id'] if user else None)
+    try:
+        db.record_password_audit("reset_requested", get_client_ip(http_request), user['id'] if user else None)
+    except Exception as error:
+        logger.error("Password reset audit write failed (%s)", type(error).__name__)
+
     if user:
-        token = secrets.token_urlsafe(32)
-        expires_at = datetime.now(timezone.utc) + timedelta(minutes=RESET_TOKEN_TTL_MINUTES)
-        db.create_password_reset_token(user['id'], hashlib.sha256(token.encode()).hexdigest(), expires_at)
-        reset_page = os.getenv("PASSWORD_RESET_URL", "http://localhost:3001/reset-password")
-        reset_url = f"{reset_page}?token={quote(token)}"
-        background_tasks.add_task(deliver_password_reset_email, user['email'], reset_url)
+        try:
+            token = secrets.token_urlsafe(32)
+            expires_at = datetime.now(timezone.utc) + timedelta(minutes=RESET_TOKEN_TTL_MINUTES)
+            db.create_password_reset_token(user['id'], hashlib.sha256(token.encode()).hexdigest(), expires_at)
+            reset_page = os.getenv("PASSWORD_RESET_URL", "http://localhost:3001/reset-password")
+            reset_url = f"{reset_page}?token={quote(token)}"
+            background_tasks.add_task(deliver_password_reset_email, user['email'], reset_url)
+        except Exception as error:
+            # Keep the same response for known and unknown addresses.
+            logger.error("Password reset could not be issued (%s)", type(error).__name__)
     return {"message": GENERIC_RESET_MESSAGE}
 
 

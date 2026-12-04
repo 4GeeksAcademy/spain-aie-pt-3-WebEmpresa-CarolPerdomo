@@ -5,6 +5,11 @@ from pathlib import Path
 from typing import Optional
 
 
+def get_setting(name: str, default: Optional[str] = None) -> Optional[str]:
+    """Read a setting from the environment after the local .env is loaded."""
+    return os.getenv(name, default)
+
+
 def load_project_env() -> None:
     env_file = Path(__file__).resolve().parents[3] / ".env"
     if not env_file.is_file():
