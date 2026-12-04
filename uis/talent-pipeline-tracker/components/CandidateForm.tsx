@@ -16,7 +16,7 @@ export function CandidateForm({ candidate, onDone, onCancel }: { candidate?: Can
     if (form.years_experience < 0 || form.years_experience > 50) { setError("Los años de experiencia deben estar entre 0 y 50."); return; }
     setSaving(true); setError("");
     try { const result = candidate ? await api.replaceCandidate(candidate.id, form) : await api.createCandidate(form); onDone(result); }
-    catch (err) { setError(err instanceof Error ? err.message : "No se pudo guardar la candidatura."); }
+    catch (err) { setError(`${err instanceof Error ? err.message : "No se pudo guardar la candidatura."} Revisa los datos e inténtalo de nuevo.`); }
     finally { setSaving(false); }
   };
   const textFields: Array<[keyof CandidatePayload, string, string]> = [["name", "Nombre completo", "text"], ["email", "Email", "email"], ["phone", "Teléfono", "tel"], ["position", "Puesto", "text"], ["linkedin", "LinkedIn", "url"], ["resume_url", "Enlace al CV", "url"]];

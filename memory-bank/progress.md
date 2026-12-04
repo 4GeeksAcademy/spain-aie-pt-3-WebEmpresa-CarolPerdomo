@@ -241,6 +241,13 @@ Update this file after completing a meaningful implementation or verification st
 - Backoffice ESLint and TypeScript checks pass. The production Next build succeeds when the existing Google Fonts import can access the network.
 - Completed browser acceptance against an isolated local database: login, empty summary, branch-origin highlighting and helper text, incident creation, list display, `open` -> `in_progress` -> `resolved` transitions, and summary totals by status, category, origin, and branch. The browser test used fictional data and its local database was removed afterward.
 
+## Error-handling feedback follow-up (2026-12-02)
+
+- Candidate tracker API failures now use safe, actionable messages instead of displaying raw response text or HTTP 500 details. Candidate detail loading, status/stage updates, and note create/delete operations show busy states, recoverable errors, and retry guidance; candidate and note loads have explicit retry controls.
+- Registration/login errors now use user-facing fallbacks for server and network failures. Profile loading in both frontend apps, supplier directory loading, and both auth guards provide retry actions; protected-session errors also link back to login.
+- Manual browser acceptance reported by the user: candidate detail and notes load; a note can be added and deleted with the count returning to two; status and stage persist after reload; profile changes persist; supplier list/filters and backoffice profile work; registration completes. Login with invalid credentials displays a readable message (previously observed).
+- Automated validation: `npm run lint` passes in Talent Pipeline Tracker and Backoffice; Backoffice ESLint now ignores its generated `coverage/` report directory. `npx tsc --noEmit` passes in both apps (Backoffice result reported by the user, Tracker run here); `uv run --project services/api pytest services/api/tests` passes (9 tests, reported by the user).
+- Production builds pass for both Talent Pipeline Tracker and Backoffice; both Next.js route summaries completed successfully.
 ## Inventory Backoffice Interface
 
 - Added authenticated product/stock, inbound order, outbound order, and read-only order history screens under `/backoffice/inventory/`.
