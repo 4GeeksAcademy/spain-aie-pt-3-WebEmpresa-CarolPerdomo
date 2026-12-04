@@ -197,3 +197,10 @@ Update this file after completing a meaningful implementation or verification st
 - Backoffice's package lock passes `npm ls --package-lock-only --depth=0`. A clean isolated `npm ci` completed and installed 590 packages. npm warned that install scripts for optional `@parcel/watcher` and `unrs-resolver` require approval and were skipped. Jest passes 19 tests with 100% coverage for `lib/auth-client.ts`.
 - Reverified the password-reset email test monkeypatches `email_service.urlopen`, matching the symbol imported by the implementation. From the repository root, the documented full-suite command selects `services/api`, includes integration tests, and passes all 45 cases with 91% coverage and no warnings; the exact command and module counts are in `TESTING.md`.
 
+## Testing feedback correction (2026-12-04)
+
+- Added root pytest discovery/import configuration so the API suite is discoverable from the repository root and inaccessible temporary directories are not traversed.
+- Updated the Resend test to patch both the service's direct `urlopen` reference and `urllib.request.urlopen`, so it works with either import style without sending network requests.
+- Verified from the repository root using the API project environment: 38 unit tests pass, 7 integration tests pass, and the complete 45-test coverage run passes without warnings at 91% total coverage. Backoffice Jest passes 19/19 with 100% coverage.
+- Replaced stale results and duplicate sections in `TESTING.md` with the verified commands, per-file test counts, coverage table, Jest output, and horizontal-access-control AI-assisted case.
+
