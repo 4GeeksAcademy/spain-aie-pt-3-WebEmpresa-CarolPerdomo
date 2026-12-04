@@ -1,10 +1,10 @@
 # Plan de pruebas y resultados
 
-Resultados verificados el **2026-12-02** en Windows. Las pruebas de API se ejecutan desde `services/api/` y las de Jest desde `uis/backoffice/`.
+Resultados verificados el **2026-12-04** en Windows. Las pruebas de API se pueden ejecutar desde la raíz seleccionando explícitamente el proyecto `services/api`; las de Jest se ejecutan desde `uis/backoffice/`.
 
 ## API FastAPI
 
-Instala el entorno de desarrollo desde `services/api/` con `uv sync`. La configuración de pytest evita los plugins temporales que fallan con permisos restringidos y separa las pruebas directas de lógica de las pruebas ASGI.
+Instala el entorno de desarrollo con `uv sync --project services/api`. La configuración de pytest evita los plugins temporales que fallan con permisos restringidos y separa las pruebas directas de lógica de las pruebas ASGI.
 
 ### Unitarias
 
@@ -28,17 +28,19 @@ uv run pytest -m integration -q
 
 ### Cobertura de la suite completa
 
-Desde `services/api/`, este comando incluye ambos grupos, aunque la configuración predeterminada excluye integración:
+Desde la raíz del repositorio, este comando incluye ambos grupos aunque la configuración predeterminada excluye integración. En este Windows se usa un caché local offline para evitar permisos restringidos en el caché global de uv:
 
 ```powershell
-uv run pytest --cov=nexova_suppliers.auth --cov=nexova_suppliers.dependencies --cov=nexova_suppliers.routes --cov-report=term-missing -m "integration or not integration" -q
+uv run --offline --cache-dir .uv-cache-tests --project services/api pytest services/api/tests --cov=nexova_suppliers.auth --cov=nexova_suppliers.dependencies --cov=nexova_suppliers.routes --cov-report=term-missing -m "integration or not integration" -q
 ```
 
-Recuento y cobertura reales:
+Salida real:
 
 ```text
-45 passed, 1 warning
+45 passed in 44.77s
 ```
+
+La prueba de correo parchea `email_service.urlopen`, que es el símbolo importado y utilizado por `nexova_suppliers.email_service`. La ejecución completa no produjo advertencias.
 
 | Grupo | Statements | Sin cubrir | Cobertura |
 | --- | ---: | ---: | ---: |
