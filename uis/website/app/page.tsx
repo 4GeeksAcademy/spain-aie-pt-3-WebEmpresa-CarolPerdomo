@@ -1,74 +1,91 @@
+'use client';
+
+import { useMemo } from 'react';
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { SectionHeading } from "@/components/section-heading";
 import { ServiceCard } from "@/components/service-card";
-import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 
-const services = [
-  {
-    number: "01",
-    title: "Headhunting ejecutivo",
-    description:
-      "Encontramos perfiles de mandos medios y directivos con experiencia, criterio y afinidad con la cultura de tu empresa.",
-    detail: "Búsqueda personalizada · Garantía de reemplazo",
-  },
-  {
-    number: "02",
-    title: "Equipos de soporte",
-    description:
-      "Equipos de atención especializados que representan tu marca, con formación continua y supervisión dedicada.",
-    detail: "Tecnología, retail y servicios financieros",
-  },
-  {
-    number: "03",
-    title: "Formación corporativa",
-    description:
-      "Programas de liderazgo, comunicación y gestión de equipos diseñados alrededor de los retos reales de tu organización.",
-    detail: "Modalidad presencial y online",
-  },
-];
+// Lazy load SiteFooter - it's below the fold and not critical for initial render
+const SiteFooter = dynamic(() => import("@/components/site-footer").then(mod => ({ default: mod.SiteFooter })), {
+  loading: () => <div className="h-16 bg-ink" />,
+});
 
-const proofPoints = [
-  { value: "12", label: "Años de experiencia en el mercado latinoamericano" },
-  { value: "+500", label: "Procesos de selección" },
-  { value: "2", label: "Sedes: Valencia y Miami" },
-  { value: "120", label: "Personas en el equipo" },
-];
-
-const organizationJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: "Nexova",
-  description: "Consultora de recursos humanos y adquisición de talento",
-  url: "https://nexova.com",
-  foundingDate: "2011",
-  address: [
-    {
-      "@type": "PostalAddress",
-      addressCountry: "ES",
-      addressLocality: "Valencia",
-      addressRegion: "Comunidad Valenciana",
-    },
-    {
-      "@type": "PostalAddress",
-      addressCountry: "US",
-      addressLocality: "Miami",
-      addressRegion: "Florida",
-    },
-  ],
-  contactPoint: {
-    "@type": "ContactPoint",
-    telephone: "+34-960-123-456",
-    contactType: "customer service",
-    availableLanguage: ["Spanish", "English"],
-  },
-  sameAs: [
-    "https://linkedin.com/company/nexova",
-    "https://instagram.com/nexova",
-  ],
-};
+// Lazy load ServiceCard list - optimize for LCP/FCP
+const ServiceCardList = dynamic(() => import("@/components/service-card-list").then(mod => ({ default: mod.default })), {
+  loading: () => <div className="grid gap-px border border-line bg-line md:grid-cols-3 h-72 md:h-auto" />,
+});
 
 export default function Home() {
+  // Memoize services array - static data, prevent recalculation on page re-renders
+  // Dependencies: empty array because services never change
+  const services = useMemo(() => [
+    {
+      number: "01",
+      title: "Headhunting ejecutivo",
+      description:
+        "Encontramos perfiles de mandos medios y directivos con experiencia, criterio y afinidad con la cultura de tu empresa.",
+      detail: "Búsqueda personalizada · Garantía de reemplazo",
+    },
+    {
+      number: "02",
+      title: "Equipos de soporte",
+      description:
+        "Equipos de atención especializados que representan tu marca, con formación continua y supervisión dedicada.",
+      detail: "Tecnología, retail y servicios financieros",
+    },
+    {
+      number: "03",
+      title: "Formación corporativa",
+      description:
+        "Programas de liderazgo, comunicación y gestión de equipos diseñados alrededor de los retos reales de tu organización.",
+      detail: "Modalidad presencial y online",
+    },
+  ], []);
+
+  // Memoize proof points array - static data, prevent recalculation
+  // Dependencies: empty array because proofPoints never change
+  const proofPoints = useMemo(() => [
+    { value: "12", label: "Años de experiencia en el mercado latinoamericano" },
+    { value: "+500", label: "Procesos de selección" },
+    { value: "2", label: "Sedes: Valencia y Miami" },
+    { value: "120", label: "Personas en el equipo" },
+  ], []);
+
+  const organizationJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "Nexova",
+    description: "Consultora de recursos humanos y adquisición de talento",
+    url: "https://nexova.com",
+    foundingDate: "2011",
+    address: [
+      {
+        "@type": "PostalAddress",
+        addressCountry: "ES",
+        addressLocality: "Valencia",
+        addressRegion: "Comunidad Valenciana",
+      },
+      {
+        "@type": "PostalAddress",
+        addressCountry: "US",
+        addressLocality: "Miami",
+        addressRegion: "Florida",
+      },
+    ],
+    contactPoint: {
+      "@type": "ContactPoint",
+      telephone: "+34-960-123-456",
+      contactType: "customer service",
+      availableLanguage: ["Spanish", "English"],
+    },
+    sameAs: [
+      "https://linkedin.com/company/nexova",
+      "https://instagram.com/nexova",
+    ],
+  };
+
   return (
     <>
       <script
@@ -137,11 +154,8 @@ export default function Home() {
               title="Talento preparado para mover tu negocio."
               description="Acompañamos a empresas medianas a contratar mejor, cuidar cada experiencia de cliente y desarrollar equipos capaces de crecer."
             />
-            <div className="mt-12 grid gap-px border border-line bg-line md:grid-cols-3">
-              {services.map((service) => (
-                <ServiceCard key={service.number} {...service} />
-              ))}
-            </div>
+            {/* Lazy loaded service cards for better performance */}
+            <ServiceCardList services={services} />
           </div>
         </section>
 

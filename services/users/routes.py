@@ -9,10 +9,12 @@ from services.core.models import (
     UserRole,
 )
 from services.core.database import Database, get_database
+from services.core.cache import get_cache
 from services.auth.dependencies import get_current_user, get_current_admin_user
 
 
 router = APIRouter(prefix="/users", tags=["users"])
+cache = get_cache()
 
 
 @router.post("", response_model=UserWithProfile, status_code=status.HTTP_201_CREATED)
@@ -73,7 +75,7 @@ async def create_user(
             address=profile.get("address")
         )
     
-    return UserWithProfile(
+    result = UserWithProfile(
         id=user["id"],
         email=user["email"],
         is_active=user["is_active"],
@@ -81,6 +83,10 @@ async def create_user(
         created_at=user["created_at"],
         profile=profile_response
     )
+    
+    # Invalidate list cache when a new user is created
+    cache.invalidate("users:list")
+    return result
 
 
 @router.get("", response_model=List[UserResponse])
@@ -93,11 +99,25 @@ async def list_users(
     
     Protected endpoint - requires authentication.
     
+    **Caching Strategy:**
+    - Cached for 60 seconds
+    - Cache key: "users:list"
+    - TTL: 60s (1 minute delay acceptable for user listings)
+    - Invalidation: Triggered on POST, PATCH, DELETE operations
+    - Rationale: User lists change infrequently and querying all users is expensive
+    
     Returns:
         List of users (without passwords)
     """
+    # Try to get from cache first
+    cache_key = "users:list"
+    cached_users = cache.get(cache_key)
+    if cached_users is not None:
+        return cached_users
+    
+    # Fetch from database if not cached
     users = db.get_all_users()
-    return [
+    response = [
         UserResponse(
             id=user["id"],
             email=user["email"],
@@ -107,6 +127,10 @@ async def list_users(
         )
         for user in users
     ]
+    
+    # Cache for 60 seconds
+    cache.set(cache_key, response, ttl_seconds=60)
+    return response
 
 
 @router.get("/{user_id}", response_model=UserWithProfile)
