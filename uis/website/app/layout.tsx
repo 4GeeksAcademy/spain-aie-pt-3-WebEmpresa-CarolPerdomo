@@ -25,6 +25,17 @@ export const metadata: Metadata = {
     initialScale: 1,
     maximumScale: 5,
   },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-snippet": -1,
+      "max-image-preview": "large",
+      "max-video-preview": -1,
+    },
+  },
   alternates: {
     canonical: "/",
   },
@@ -36,6 +47,29 @@ export const metadata: Metadata = {
     siteName: "Nexova Solutions",
     locale: "es_ES",
     type: "website",
+    images: [
+      {
+        url: "https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1200&q=85",
+        width: 1200,
+        height: 630,
+        alt: "Equipo profesional en sesión de trabajo",
+      },
+      {
+        url: "https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=800&q=85",
+        width: 800,
+        height: 420,
+        alt: "Equipo profesional",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Nexova Solutions | Talento que impulsa empresas",
+    description: "Headhunting y formación corporativa para empresas en crecimiento",
+    creator: "@nexovasolutions",
+    images: [
+      "https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1200&q=85",
+    ],
   },
 };
 
