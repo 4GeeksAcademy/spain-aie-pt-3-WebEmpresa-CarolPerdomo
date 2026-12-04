@@ -179,5 +179,5 @@ def login(credentials: LoginRequest, db: SuppliersDB = Depends(get_db)):
         email=user['email'],
         role=user.get('role', 'user'),
         created_at=user['created_at']
-        )
+)
     )

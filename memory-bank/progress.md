@@ -1,5 +1,16 @@
 # Development Progress
 
+## Hito 5 ? Backend de inventario (completado)
+
+- Añadidos modelos SQLModel, schemas Pydantic, endpoints autenticados bajo `/inventory` y seed idempotente en `services/api/nexova_suppliers/`.
+- El stock calculado y las validaciones de órdenes se acotan por activo y oficina; no se permite mezclar movimientos entre Valencia y Miami.
+- TinyDB conserva la autenticación existente; cada usuario obtiene un UUID persistente para atribuir entradas y salidas. Los activos y las órdenes se preparan para Supabase/PostgreSQL mediante `DATABASE_URL`.
+- `sqlmodel` y `psycopg2-binary` están declarados e instalados en el proyecto API; `uv.lock` fue actualizado.
+- Verificación realizada: OpenAPI publica los cinco endpoints de inventario; las 5 pruebas nuevas pasan (stock inicial y calculado, bloqueo de salidas inválidas, oficina, validación de asignación/consumo, mínimos del seed y UUID estable de TinyDB).
+- Verificaci?n de suite: los 18 archivos de prueba expl?citos de la API pasan (`18 passed`). La ejecuci?n por directorio a?n no puede recorrer varias carpetas temporales protegidas por permisos de Windows; se evit? el recorrido y el proveedor de temporales para completar la suite disponible.
+- Aceptaci?n en vivo contra Supabase: endpoints probados con autenticaci?n temporal; lectura de activos/?rdenes, creaci?n de activo, entrada, salida v?lida y rechazo de salida excesiva (`400`) pasaron. Se verific? que `user_uuid` coincide con TinyDB y que las FK apuntan a activos. El seed se ejecut? de nuevo sin duplicar; quedan 6 activos, 4 entradas y 3 salidas. Los registros QA y usuarios temporales se eliminaron.
+- Se retiró una línea suelta que causaba `IndentationError` en `models.py` y se restauró el helper `get_setting` faltante en `config.py`; ambos impedían importar la API antes de esta integración.
+
 ## Baseline Status
 
 **Milestone:** Public website and talent registration  
@@ -262,4 +273,17 @@ Update this file after completing a meaningful implementation or verification st
 - Marked the seven pre-existing ASGI request/response checks as `integration`, outside the default unit run. They remain available via `uv run pytest -m integration`.
 - Verification from the root: literal `uv run pytest` passes 38 unit tests with 7 integration tests deselected; `uv run pytest -m integration` passes all 7 marked checks.
 - Re-ran Backoffice Jest coverage: all 8 tests pass with 100% coverage for the auth utility.
+## Error-handling feedback follow-up (2026-12-02)
+
+- Candidate tracker API failures now use safe, actionable messages instead of displaying raw response text or HTTP 500 details. Candidate detail loading, status/stage updates, and note create/delete operations show busy states, recoverable errors, and retry guidance; candidate and note loads have explicit retry controls.
+- Registration/login errors now use user-facing fallbacks for server and network failures. Profile loading in both frontend apps, supplier directory loading, and both auth guards provide retry actions; protected-session errors also link back to login.
+- Manual browser acceptance reported by the user: candidate detail and notes load; a note can be added and deleted with the count returning to two; status and stage persist after reload; profile changes persist; supplier list/filters and backoffice profile work; registration completes. Login with invalid credentials displays a readable message (previously observed).
+- Automated validation: `npm run lint` passes in Talent Pipeline Tracker and Backoffice; Backoffice ESLint now ignores its generated `coverage/` report directory. `npx tsc --noEmit` passes in both apps (Backoffice result reported by the user, Tracker run here); `uv run --project services/api pytest services/api/tests` passes (9 tests, reported by the user).
+- Production builds pass for both Talent Pipeline Tracker and Backoffice; both Next.js route summaries completed successfully.
+## Inventory Backoffice Interface
+
+- Added authenticated product/stock, inbound order, outbound order, and read-only order history screens under `/backoffice/inventory/`.
+- Centralized inventory requests in `uis/backoffice/lib/inventory.ts`; requests use the existing Bearer-token helper and display API errors. Outbound forms show the selected product's current stock and warn when the requested amount exceeds it; server validation remains authoritative.
+- The product list highlights zero stock and low stock (1-3 units); the UI threshold is documented in the component and backoffice README.
+- Verification: targeted ESLint and `npx tsc --noEmit` pass. Full ESLint reports existing errors in `components/supplier-directory.tsx`. The first sandboxed build could not reach the existing Google Fonts imports; rerunning outside the restricted process environment completed successfully and included all four inventory routes. The development server is running at `http://localhost:3001`, and `/backoffice/inventory/products` returns HTTP 200. No tests were run.
 

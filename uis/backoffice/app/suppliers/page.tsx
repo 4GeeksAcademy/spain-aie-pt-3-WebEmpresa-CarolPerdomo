@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { apiFetch } from "@/lib/auth-client";
+import { apiErrorMessage, apiFetch } from "@/lib/auth-client";
 
 type Supplier = {
   id: number;
@@ -62,6 +62,7 @@ export default function SuppliersPage() {
   const [category, setCategory] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showForm, setShowForm] = useState(false);
@@ -82,17 +83,15 @@ export default function SuppliersPage() {
 
   const loadSuppliers = useCallback(async () => {
     setLoading(true);
-    setError("");
+    setLoadError("");
     try {
       const response = await apiFetch(`/api/suppliers${query ? `?${query}` : ""}`);
+      if (!response.ok) throw new Error(await apiErrorMessage(response, "No se pudo cargar el directorio. Comprueba tu conexión e inténtalo de nuevo."));
       const body: unknown = await response.json().catch(() => null);
-      if (!response.ok) {
-        throw new Error(messageFrom(body, `No se pudo cargar el directorio (HTTP ${response.status}).`));
-      }
       if (!Array.isArray(body)) throw new Error("El servidor devolvió una respuesta no válida.");
       setSuppliers(body as Supplier[]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo cargar el directorio.");
+      setLoadError(cause instanceof TypeError ? "No se pudo conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo." : cause instanceof Error ? cause.message : "No se pudo cargar el directorio. Inténtalo de nuevo.");
     } finally {
       setLoading(false);
     }
@@ -109,13 +108,12 @@ export default function SuppliersPage() {
     setNotice("");
     try {
       const response = await apiFetch(path, init);
-      const body = response.status === 204 ? null : await response.json().catch(() => null);
-      if (!response.ok) throw new Error(messageFrom(body, "No se pudo completar la operación."));
+      if (!response.ok) throw new Error(await apiErrorMessage(response, "No se pudo completar la operación. Revisa los datos e inténtalo de nuevo."));
       setNotice(success);
       await loadSuppliers();
       return true;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo completar la operación.");
+      setError(cause instanceof TypeError ? "No se pudo conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo." : cause instanceof Error ? cause.message : "No se pudo completar la operación. Inténtalo de nuevo.");
       return false;
     } finally {
       setBusy(false);
@@ -163,6 +161,7 @@ export default function SuppliersPage() {
         </header>
 
         {error && <p role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
+        {loadError && <div role="alert" className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"><span>{loadError}</span><button type="button" className="font-semibold underline" onClick={() => void loadSuppliers()}>Reintentar carga</button></div>}
         {notice && <p role="status" className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{notice}</p>}
 
         {showForm && <form onSubmit={createSupplier} className="mt-8 rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-7">

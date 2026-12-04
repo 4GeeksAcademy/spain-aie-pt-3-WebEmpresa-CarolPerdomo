@@ -175,6 +175,8 @@ def test_password_reset_and_change_password_are_secure_and_persistent(api, monke
     assert any(record["token_hash"] == reset_token_hash for record in stored_tokens)
     assert all(reset_token not in record.values() for record in stored_tokens)
     assert request(app, "POST", "/auth/reset-password", body={"token": "x" * 32, "new_password": "new-password"})[0] == 400
+    assert all(record["token_hash"] != reset_token for record in db.password_reset_tokens_table.all())
+    assert request(app, "POST", "/auth/reset-password", body={"token": "invalid", "new_password": "new-password"})[0] == 400
 
     expired_token = secrets.token_urlsafe(32)
     expired_token_hash = hashlib.sha256(expired_token.encode()).hexdigest()

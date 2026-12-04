@@ -3,17 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { apiFetch, saveAuthToken } from "@/lib/auth-client";
-
-type ApiError = { detail?: unknown };
-
-function messageFrom(body: ApiError | null, fallback: string) {
-  if (typeof body?.detail === "string") return body.detail;
-  if (Array.isArray(body?.detail)) {
-    return body.detail.map((item) => typeof item === "object" && item && "msg" in item ? String(item.msg) : "").filter(Boolean).join(" ") || fallback;
-  }
-  return fallback;
-}
+import { apiErrorMessage, apiFetch, saveAuthToken } from "@/lib/auth-client";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -28,14 +18,21 @@ export default function RegisterPage() {
     setFieldErrors({});
     setLoading(true);
     try {
-      const registration = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: form.email, password: form.password }),
-      });
-      const registrationBody = await registration.json().catch(() => null);
+      let registration: Response;
+      let registrationBody: Record<string, unknown> | null;
+      try {
+        registration = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: form.email, password: form.password }),
+        });
+        registrationBody = await registration.json().catch(() => null);
+      } catch {
+        setError("No se pudo crear la cuenta porque no hay conexión con el servidor. Comprueba la conexión e inténtalo de nuevo.");
+        return;
+      }
       if (!registration.ok) {
-        if (Array.isArray(registrationBody?.detail)) {
+        if (registration.status === 422 && Array.isArray(registrationBody?.detail)) {
           const nextFieldErrors: { email?: string; password?: string } = {};
           for (const item of registrationBody.detail) {
             const field: unknown = Array.isArray(item?.loc) ? item.loc[item.loc.length - 1] : undefined;
@@ -45,18 +42,29 @@ export default function RegisterPage() {
             }
           }
           setFieldErrors(nextFieldErrors);
-          if (!Object.keys(nextFieldErrors).length) setError(messageFrom(registrationBody, "No se pudo crear la cuenta."));
-        } else setError(messageFrom(registrationBody, "No se pudo crear la cuenta. Revisa los datos e inténtalo de nuevo."));
+          if (!Object.keys(nextFieldErrors).length) setError(await apiErrorMessage(registration, "No se pudo crear la cuenta. Revisa los datos e inténtalo de nuevo.", registrationBody));
+        } else setError(await apiErrorMessage(registration, "No se pudo crear la cuenta. Revisa los datos e inténtalo de nuevo.", registrationBody));
         return;
       }
 
-      const login = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: form.email, password: form.password }),
-      });
-      const loginBody = await login.json().catch(() => null);
-      if (!login.ok || typeof loginBody?.access_token !== "string") {
+      let login: Response;
+      let loginBody: Record<string, unknown> | null;
+      try {
+        login = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: form.email, password: form.password }),
+        });
+        loginBody = await login.json().catch(() => null);
+      } catch {
+        setError("La cuenta pudo crearse, pero no se pudo iniciar sesión por un problema de conexión. Ve al login e inténtalo de nuevo.");
+        return;
+      }
+      if (!login.ok) {
+        setError(await apiErrorMessage(login, "La cuenta se creó, pero no se pudo iniciar sesión. Ve al login para entrar.", loginBody));
+        return;
+      }
+      if (typeof loginBody?.access_token !== "string") {
         setError("La cuenta se creó, pero no pudimos iniciar sesión. Ve al login para entrar.");
         return;
       }
@@ -64,13 +72,15 @@ export default function RegisterPage() {
 
       const profile = { name: form.name.trim(), phone: form.phone.trim(), address: form.address.trim() };
       if (Object.values(profile).some(Boolean)) {
-        const profileResponse = await apiFetch("/api/profiles/me", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(Object.fromEntries(Object.entries(profile).filter(([, value]) => value))),
-        });
-        if (!profileResponse.ok) {
-          setError("La cuenta está creada e iniciada. No se pudo guardar el perfil; puedes completarlo desde Mi perfil.");
+        try {
+          const profileResponse = await apiFetch("/api/profiles/me", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(Object.fromEntries(Object.entries(profile).filter(([, value]) => value))),
+          });
+          if (!profileResponse.ok) throw new Error("profile save failed");
+        } catch {
+          setError("La cuenta ya está creada e iniciada, pero no se pudo guardar el perfil. Inténtalo desde Mi perfil.");
           return;
         }
       }

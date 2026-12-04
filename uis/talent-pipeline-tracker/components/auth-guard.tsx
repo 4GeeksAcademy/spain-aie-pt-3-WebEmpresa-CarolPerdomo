@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
+import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { apiFetch, getAuthToken } from "@/lib/auth-client";
 
@@ -11,6 +12,7 @@ export function AuthGuard({ children }: { children: ReactNode }) {
   const router = useRouter();
   const isPublic = publicPaths.has(pathname);
   const [verification, setVerification] = useState<{ path: string; error?: string } | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     if (isPublic) return;
@@ -28,10 +30,10 @@ export function AuthGuard({ children }: { children: ReactNode }) {
       });
     }
     return () => { active = false; window.removeEventListener("nexova:unauthorized", onUnauthorized); };
-  }, [isPublic, pathname, router]);
+  }, [isPublic, pathname, retryCount, router]);
 
   if (isPublic) return <>{children}</>;
   if (verification?.path !== pathname) return <main className="shell"><div className="state" role="status">Verificando sesión…</div></main>;
-  if (verification.error) return <main className="shell"><div className="state state-error" role="alert">{verification.error}</div></main>;
+  if (verification.error) return <main className="shell"><section className="panel"><div className="state state-error" role="alert">{verification.error}</div><div className="form-actions"><button className="button button-primary" onClick={() => { setVerification(null); setRetryCount((count) => count + 1); }}>Reintentar validación</button><Link className="button button-quiet" href="/login">Volver al inicio de sesión</Link></div></section></main>;
   return <>{children}</>;
 }
