@@ -87,7 +87,7 @@ export default function Home() {
             alt="Profesionales colaboran alrededor de una mesa en una sesión de trabajo"
             fill
             priority
-            sizes="100vw"
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 100vw, 100vw"
             className="-z-20 object-cover"
           />
           <div aria-hidden="true" className="absolute inset-0 -z-10 bg-ink/65" />

@@ -5,12 +5,14 @@ import "./globals.css";
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",
   subsets: ["latin"],
+  preload: true,
 });
 
 const dmSerif = DM_Serif_Display({
   variable: "--font-dm-serif",
   subsets: ["latin"],
   weight: "400",
+  preload: true,
 });
 
 export const metadata: Metadata = {
@@ -18,6 +20,11 @@ export const metadata: Metadata = {
   description:
     "Headhunting, outsourcing de atención al cliente y formación corporativa para empresas de tecnología, retail y servicios financieros.",
   metadataBase: new URL("https://nexova.com"),
+  viewport: {
+    width: "device-width",
+    initialScale: 1,
+    maximumScale: 5,
+  },
   alternates: {
     canonical: "/",
   },
