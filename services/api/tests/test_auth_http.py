@@ -14,6 +14,8 @@ os.environ.setdefault("SECRET_KEY", "test-only-auth-http-key-longer-than-32-byte
 from fastapi import FastAPI
 import pytest
 
+pytestmark = pytest.mark.integration
+
 from nexova_suppliers.auth import AuthService
 from nexova_suppliers.database import SuppliersDB
 from nexova_suppliers.dependencies import get_db
@@ -169,13 +171,20 @@ def test_password_reset_and_change_password_are_secure_and_persistent(api, monke
     reset_token = parse_qs(urlparse(sent[0][1]).query)["token"][0]
     reset_token_hash = hashlib.sha256(reset_token.encode()).hexdigest()
     assert db.get_password_reset_token_user_id(reset_token_hash) == user["id"]
-    assert all(record["token_hash"] != reset_token for record in db.password_reset_tokens_table.all())
-    assert request(app, "POST", "/auth/reset-password", body={"token": "invalid", "new_password": "new-password"})[0] == 400
-
+    stored_tokens = db.password_reset_tokens_table.all()
+    assert any(record["token_hash"] == reset_token_hash for record in stored_tokens)
+    assert all(record["token_hash"] != reset_token for record in stored_tokens)
+    assert all(reset_token not in record.values() for record in stored_tokens)
+    assert request(
+    app,
+    "POST",
+    "/auth/reset-password",
+    body={"token": "invalid", "new_password": "new-password"},)
+    [0] == 400
     expired_token = secrets.token_urlsafe(32)
     expired_token_hash = hashlib.sha256(expired_token.encode()).hexdigest()
     db.create_password_reset_token(
-        user["id"], expired_token_hash, datetime.now(timezone.utc) - timedelta(seconds=1)
+    user["id"], expired_token_hash, datetime.now(timezone.utc) - timedelta(seconds=1)
     )
     assert request(app, "POST", "/auth/reset-password", body={"token": expired_token, "new_password": "new-password"})[0] == 400
 

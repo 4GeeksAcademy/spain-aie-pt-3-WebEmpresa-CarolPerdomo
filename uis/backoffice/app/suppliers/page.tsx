@@ -191,6 +191,9 @@ export default function SuppliersPage() {
         </section>
 
         <section className="mt-5 overflow-hidden rounded-2xl border border-line bg-white shadow-sm" aria-label="Listado de proveedores">
+          {loading ? <p role="status" className="p-8 text-sm text-muted">Cargando proveedores…</p> : loadError ? <p className="p-8 text-sm text-muted">No se pudo mostrar el listado de proveedores.</p> : suppliers.length === 0 ? <p className="p-8 text-sm text-muted">No hay proveedores para estos filtros.</p> : <div className="overflow-x-auto">
+            <table className="w-full min-w-[850px] border-collapse text-left text-sm">
+              <thead className="bg-pine text-xs uppercase tracking-wide text-white"><tr><th className="px-5 py-4">Proveedor</th><th className="px-5 py-4">País</th><th className="px-5 py-4">Categorías</th><th className="px-5 py-4">Tarifa mensual</th><th className="px-5 py-4">Estado</th><th className="px-5 py-4">Renovación</th><th className="px-5 py-4">Acciones</th></tr></thead>
           {loading ? <p className="p-8 text-sm text-muted">Cargando proveedores…</p> : suppliers.length === 0 ? <p className="p-8 text-sm text-muted">No hay proveedores para estos filtros.</p> : <div className="overflow-x-auto">
             <table className="w-full min-w-[1120px] border-collapse text-left text-sm">
               <thead className="bg-pine text-xs uppercase tracking-wide text-white"><tr><th className="px-5 py-4">Proveedor</th><th className="px-5 py-4">País</th><th className="px-5 py-4">Categorías</th><th className="px-5 py-4">Tarifa mensual</th><th className="px-5 py-4">Estado</th><th className="px-5 py-4">Renovación</th><th className="px-5 py-4">Actualizado</th><th className="px-5 py-4">Notas</th><th className="px-5 py-4">Acciones</th></tr></thead>

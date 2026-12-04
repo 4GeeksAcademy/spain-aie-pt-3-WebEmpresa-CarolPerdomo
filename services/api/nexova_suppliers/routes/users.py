@@ -142,7 +142,7 @@ def update_user(
     updates = user_update.model_dump(exclude_unset=True)
     if not updates or any(value is None for value in updates.values()):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Provide a non-null email or role to update"
         )
 
