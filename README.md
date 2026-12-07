@@ -57,7 +57,104 @@ Optional build output in `dist/`:
 npm run build
 ```
 
+## Run with Docker Compose (Full Stack)
+
+The project uses Docker Compose to orchestrate the **API** (FastAPI) and **UIS** (website + backoffice) in one command.
+
+### Prerequisites
+
+- Docker and Docker Compose installed (`docker compose version` to verify)
+- Ports 3000, 3001, and 8000 available locally
+
+### Quick Start
+
+1. **Clone the repository:**
+   ```bash
+   git clone <repo-url>
+   cd <repo-name>
+   ```
+
+2. **Generate `.env` configuration** (required on first run):
+   ```bash
+   bash setup-docker-env.sh
+   ```
+   This creates `.env` from `.env.example` or with safe defaults.
+   - For **local development**, the defaults work as-is.
+   - For **production deployment**, edit `.env` with your VPS URLs before running compose.
+
+3. **Build and start all services:**
+   ```bash
+   docker compose up -d
+   ```
+
+4. **Verify services are running:**
+   ```bash
+   docker compose ps
+   # Expected output:
+   # - nexova-api running on :8000 (healthy)
+   # - nexova-uis running on :3000, :3001
+   ```
+
+5. **Access the applications:**
+   - **Website:** http://localhost:3000
+   - **Backoffice:** http://localhost:3001
+   - **API health:** http://localhost:8000/health
+
+### Common Commands
+
+| Command                       | Purpose                                       |
+| ----------------------------- | --------------------------------------------- |
+| `docker compose up -d`        | Start all services in background              |
+| `docker compose down`         | Stop and remove containers                    |
+| `docker compose logs -f api`  | View API logs (live)                          |
+| `docker compose logs -f uis`  | View UIS logs (live)                          |
+| `docker compose ps`           | Show running services and ports               |
+| `docker compose build`        | Rebuild images (required after code changes)  |
+
+### Environment Variables
+
+The `.env` file controls deployment settings:
+
+```env
+# Service ports (change to avoid conflicts)
+API_PORT=8000
+WEBSITE_PORT=3000
+BACKOFFICE_PORT=3001
+
+# Environment mode
+ENVIRONMENT=development
+DEBUG=true
+
+# API URLs (must match your deployment)
+# In development (local): use http://api:8000 (internal Docker network)
+# In production (VPS): use https://api.yourdomain.com (public URL)
+NEXT_PUBLIC_API_URL=http://api:8000
+API_URL=http://api:8000
+```
+
+### Troubleshooting
+
+**Port already in use:**
+```bash
+docker compose down  # Stop existing services
+# Or edit .env to use different ports
+```
+
+**Services fail to start:**
+```bash
+docker compose logs  # View all logs
+docker compose build --no-cache  # Force rebuild
+```
+
+**Fresh clone won't start:**
+Ensure `.env` exists:
+```bash
+bash setup-docker-env.sh
+docker compose up -d
+```
+
 ---
+
 
 ## How to think about this monorepo
 
