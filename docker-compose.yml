@@ -1,0 +1,52 @@
+version: '3.9'
+
+services:
+  api:
+    image: nexova-api:latest
+    container_name: nexova-api
+    ports:
+      - "${API_PORT:-8000}:8000"
+    environment:
+      - ENVIRONMENT=${ENVIRONMENT:-development}
+      - DEBUG=${DEBUG:-true}
+    networks:
+      - nexova
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    volumes:
+      - ./services/api:/app:ro
+    working_dir: /app
+
+  uis:
+    image: nexova-uis:latest
+    container_name: nexova-uis
+    ports:
+      - "${WEBSITE_PORT:-3000}:3000"
+      - "${BACKOFFICE_PORT:-3001}:3001"
+    environment:
+      - ENVIRONMENT=${ENVIRONMENT:-development}
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://api:8000}
+      - API_URL=${API_URL:-http://api:8000}
+    networks:
+      - nexova
+    depends_on:
+      api:
+        condition: service_healthy
+    volumes:
+      - ./uis/website:/app/website:cached
+      - ./uis/backoffice:/app/backoffice:cached
+      - node_modules_website:/app/website/node_modules
+      - node_modules_backoffice:/app/backoffice/node_modules
+    working_dir: /app
+
+networks:
+  nexova:
+    driver: bridge
+
+volumes:
+  node_modules_website:
+  node_modules_backoffice:

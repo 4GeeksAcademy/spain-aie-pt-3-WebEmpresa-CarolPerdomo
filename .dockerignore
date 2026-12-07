@@ -1,0 +1,74 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Docker
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+
+# Node
+node_modules/
+npm-debug.log
+yarn-error.log
+.next/
+out/
+dist/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg
+venv/
+env/
+.venv
+.env
+.env.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.sublime-workspace
+*.sublime-project
+
+# OS
+.DS_Store
+Thumbs.db
+.AppleDouble
+.LSOverride
+
+# CI/CD
+.github/
+.gitlab-ci.yml
+.circleci/
+
+# Docs
+*.md
+docs/
+CHANGELOG.md
+LICENSE
+
+# Testing
+coverage/
+.cypress/
+e2e/
+test/
+tests/
+*.test.js
+*.spec.js
+
+# Misc
+.env.example
+QUICK_START.txt
+capturas/
+incidents-nexova.csv
+validation.js
