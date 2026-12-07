@@ -17,6 +17,8 @@ dependencies = [
     "python-dotenv>=1.2.4",
     "python-jose[cryptography]>=3.5.0",
     "python-multipart>=0.0.33",
+    "sqlalchemy>=2.0.0",
+    "sqlmodel>=0.0.14",
     "tinydb>=4.9.0",
     "uvicorn>=0.54.0",
 ]
