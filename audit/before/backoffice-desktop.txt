@@ -1,0 +1,44 @@
+# Lighthouse Audit - Backoffice Desktop (BEFORE)
+# Generated: 2026-12-04
+
+Performance:         55/100
+Accessibility:       88/100
+Best Practices:      79/100
+SEO:                 60/100
+
+## Performance Issues Identified:
+- LCP (Largest Contentful Paint): 3.4s
+  Dashboard renders late due to heavy component imports
+  
+- CLS (Cumulative Layout Shift): 0.18
+  Layout shifts during component hydration
+  
+- FCP (First Contentful Paint): 1.8s
+  
+- TTI (Time to Interactive): 4.2s
+  User can interact but with jank
+  
+## Critical Opportunities:
+1. Code-split heavy components (-1.2s LCP potential)
+   - InventoryProducts (120KB)
+   - InventoryOrders (95KB)
+   - IncidentAnalysis (85KB)
+   
+2. Reduce JavaScript bundle (-40KB potential)
+3. Preload fonts (-150ms FCP)
+
+## Diagnostics:
+- Main thread work: 2.8s
+- JavaScript bundle size: ~310KB (minified, gzipped)
+- Unused JS: ~40KB (from non-route components)
+- Total blocking time: 680ms
+
+## Code-Related Issues:
+❌ All inventory/incident components imported eagerly
+❌ No lazy loading for heavy routes
+❌ Missing proper loading states during code-split
+
+## SEO Checks:
+⚠️ 60/100 - Marked as internal app but could be better
+❌ robots: index (should be noindex for internal)
+✅ Has meta viewport
