@@ -1,0 +1,60 @@
+services:
+  api:
+    build:
+      context: ./services
+      dockerfile: Dockerfile
+      additional_contexts:
+        shared: ./packages/shared/python
+    env_file:
+      - .env
+    environment:
+      NEXOVA_DB_PATH: /app/services/api/data/suppliers.json
+      PASSWORD_RESET_URL: http://localhost:${BACKOFFICE_HOST_PORT:-3001}/reset-password
+    ports:
+      - "${API_HOST_PORT:-8000}:8000"
+    volumes:
+      - ./services/api/nexova_suppliers:/app/services/api/nexova_suppliers
+      - ./packages/shared/python:/app/packages/shared/python:ro
+      - api_data:/app/services/api/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/', timeout=2)"
+      interval: 5s
+      timeout: 15s
+      retries: 12
+      start_period: 30s
+
+  uis:
+    build:
+      context: ./uis
+      dockerfile: Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_URL: http://api:8000
+      INCIDENTS_API_URL: http://api:8000
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:${API_HOST_PORT:-8000}}
+      NEXT_PUBLIC_INVENTORY_API_URL: ${NEXT_PUBLIC_INVENTORY_API_URL:-http://localhost:${API_HOST_PORT:-8000}}
+      WATCHPACK_POLLING: ${WATCHPACK_POLLING:-true}
+      NEXT_TELEMETRY_DISABLED: ${NEXT_TELEMETRY_DISABLED:-1}
+    ports:
+      - "${WEBSITE_HOST_PORT:-3000}:3000"
+      - "${BACKOFFICE_HOST_PORT:-3001}:3001"
+    volumes:
+      - ./uis/website:/app/website
+      - ./uis/backoffice:/app/backoffice
+      - website_node_modules_v2:/app/website/node_modules
+      - website_next_v2:/app/website/.next
+      - backoffice_node_modules_v2:/app/backoffice/node_modules
+      - backoffice_next_v2:/app/backoffice/.next
+
+volumes:
+  api_data:
+  website_node_modules_v2:
+  website_next_v2:
+  backoffice_node_modules_v2:
+  backoffice_next_v2:
