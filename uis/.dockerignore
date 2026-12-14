@@ -1,0 +1,46 @@
+# Node modules and build artifacts
+node_modules/
+.next/
+out/
+dist/
+build/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# IDE and OS
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Git and version control
+.git/
+.gitignore
+.github/
+
+# Testing and coverage
+coverage/
+.coverage
+
+# CI/CD
+.circleci/
+.travis.yml
+
+# Misc
+.turbo/
+*.log
+temp/
+tmp/

@@ -1,0 +1,73 @@
+{
+  "stage": "after",
+  "results": [
+    {
+      "app": "website",
+      "device": "desktop",
+      "performance": 88,
+      "accessibility": 96,
+      "bestPractices": 100,
+      "seo": 100,
+      "lcpMs": 1419.33655,
+      "fcpMs": 637.5577000000001,
+      "tbtMs": 211.22114999999997,
+      "cls": 0,
+      "url": "http://127.0.0.1:4310/",
+      "lighthouseVersion": "12.8.2",
+      "hostUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.0.0 Safari/537.36",
+      "benchmarkIndex": 265,
+      "fetchTime": "2026-12-14T19:20:07.184Z"
+    },
+    {
+      "app": "website",
+      "device": "mobile",
+      "performance": 64,
+      "accessibility": 96,
+      "bestPractices": 100,
+      "seo": 100,
+      "lcpMs": 3541.3469999999998,
+      "fcpMs": 1149.9388,
+      "tbtMs": 1631.0306,
+      "cls": 0,
+      "url": "http://127.0.0.1:4310/",
+      "lighthouseVersion": "12.8.2",
+      "hostUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.0.0 Safari/537.36",
+      "benchmarkIndex": 553,
+      "fetchTime": "2026-12-14T19:21:06.132Z"
+    },
+    {
+      "app": "backoffice",
+      "device": "desktop",
+      "performance": 95,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 60,
+      "lcpMs": 1023.7838,
+      "fcpMs": 313.39189999999996,
+      "tbtMs": 159,
+      "cls": 0,
+      "url": "http://127.0.0.1:4311/",
+      "lighthouseVersion": "12.8.2",
+      "hostUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.0.0 Safari/537.36",
+      "benchmarkIndex": 521,
+      "fetchTime": "2026-12-14T19:23:12.261Z"
+    },
+    {
+      "app": "backoffice",
+      "device": "mobile",
+      "performance": 64,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 60,
+      "lcpMs": 3581.7625000000003,
+      "fcpMs": 857.505,
+      "tbtMs": 1561.5,
+      "cls": 0,
+      "url": "http://127.0.0.1:4311/",
+      "lighthouseVersion": "12.8.2",
+      "hostUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.0.0 Safari/537.36",
+      "benchmarkIndex": 424,
+      "fetchTime": "2026-12-14T19:23:55.329Z"
+    }
+  ]
+}

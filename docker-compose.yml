@@ -1,0 +1,79 @@
+services:
+  # Interfaces service: Next.js applications (website and backoffice)
+  interfaces:
+    build:
+      context: .
+      dockerfile: uis/Dockerfile
+    container_name: webempresa-interfaces
+    ports:
+      - "${INTERFACES_PORT_WEBSITE:-3000}:3000"
+      - "${INTERFACES_PORT_BACKOFFICE:-3001}:3001"
+    environment:
+      - NODE_ENV=${NODE_ENV:-development}
+      - WEBSITE_API_URL=${WEBSITE_API_URL:-http://backend:8000}
+      - BACKOFFICE_API_URL=${BACKOFFICE_API_URL:-http://backend:8000}
+    volumes:
+      # Mount source code for development (hot reload with next dev)
+      - ./uis/website:/app/website:cached
+      - ./uis/backoffice:/app/backoffice:cached
+      # Exclude node_modules from mount to use container's installed version
+      - /app/website/node_modules
+      - /app/backoffice/node_modules
+      # Exclude .next build cache to avoid permission issues
+      - /app/website/.next
+      - /app/backoffice/.next
+    networks:
+      - webempresa-network
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Backend service: FastAPI + Uvicorn (Python)
+  backend:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+    container_name: webempresa-backend
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PYTHONDONTWRITEBYTECODE=1
+      # FastAPI configuration
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+      # Database and auth (from .env)
+      - DATABASE_URL=${DATABASE_URL:-sqlite:///./test.db}
+      - SECRET_KEY=${SECRET_KEY:-dev-secret-key-change-in-production}
+      - JWT_ALGORITHM=${JWT_ALGORITHM:-HS256}
+      - JWT_EXPIRATION_HOURS=${JWT_EXPIRATION_HOURS:-24}
+      # CORS configuration
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001}
+    volumes:
+      # Mount source code for development (--reload mode)
+      - ./services:/app/services:cached
+      - ./packages:/app/packages:cached
+      # Exclude Python cache
+      - /app/services/__pycache__
+      - /app/packages/__pycache__
+    networks:
+      - webempresa-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+networks:
+  webempresa-network:
+    driver: bridge
+    name: webempresa-network
