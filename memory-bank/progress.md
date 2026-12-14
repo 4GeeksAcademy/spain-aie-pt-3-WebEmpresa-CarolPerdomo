@@ -298,3 +298,10 @@ Update this file after completing a meaningful implementation or verification st
 - Verification: targeted ESLint and `npx tsc --noEmit` pass. Full ESLint reports existing errors in `components/supplier-directory.tsx`. The first sandboxed build could not reach the existing Google Fonts imports; rerunning outside the restricted process environment completed successfully and included all four inventory routes. The development server is running at `http://localhost:3001`, and `/backoffice/inventory/products` returns HTTP 200. No tests were run.
  main
 
+
+## Cache and derived dashboard filtering follow-up (2026-12-14)
+
+- Restricted the cached `GET /users` endpoint to administrators and scoped the email-containing list cache key by caller role.
+- Added prefix invalidation for role-scoped user lists after successful user creation (POST), update (PUT), and deletion (DELETE).
+- Replaced memoization of constant marketing arrays in the caching report with memoization of the dashboard's derived operational-area filter; corrected report claims about privacy, invalidation methods, and unmeasured performance.
+- Validation: Backoffice ESLint passed. Python compilation could not run because Python is unavailable through the current Windows command alias; automated tests were not run.

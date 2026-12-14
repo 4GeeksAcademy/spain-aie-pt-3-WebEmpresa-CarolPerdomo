@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { departments, companyMetrics, operationalAreas, supportSlaGapHours } from "@/lib/dashboard-data";
 import { MetricCard } from "@/components/metric-card";
 import { Sidebar } from "@/components/sidebar";
@@ -16,11 +16,15 @@ type AreaTone = keyof typeof statusStyles;
 export function DashboardHome() {
   const [selectedDepartment, setSelectedDepartment] = useState("Todas");
   const [searchTerm, setSearchTerm] = useState("");
-  const filteredAreas = operationalAreas.filter((area) => {
-    const matchesDepartment = selectedDepartment === "Todas" || area.department === selectedDepartment;
-    const searchableText = `${area.department} ${area.issue} ${area.signal}`.toLocaleLowerCase("es");
-    return matchesDepartment && searchableText.includes(searchTerm.trim().toLocaleLowerCase("es"));
-  });
+  const normalizedSearchTerm = searchTerm.trim().toLocaleLowerCase("es");
+  const filteredAreas = useMemo(
+    () => operationalAreas.filter((area) => {
+      const matchesDepartment = selectedDepartment === "Todas" || area.department === selectedDepartment;
+      const searchableText = `${area.department} ${area.issue} ${area.signal}`.toLocaleLowerCase("es");
+      return matchesDepartment && searchableText.includes(normalizedSearchTerm);
+    }),
+    [selectedDepartment, normalizedSearchTerm],
+  );
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">

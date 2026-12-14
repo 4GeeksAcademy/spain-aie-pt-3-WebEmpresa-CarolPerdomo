@@ -85,32 +85,32 @@ async def create_user(
     )
     
     # Invalidate list cache when a new user is created
-    cache.invalidate("users:list")
+    cache.invalidate_prefix("users:list:")
     return result
 
 
 @router.get("", response_model=List[UserResponse])
 async def list_users(
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(get_current_admin_user),
     db: Database = Depends(get_database)
 ) -> List[UserResponse]:
     """
     List all users.
     
-    Protected endpoint - requires authentication.
+    Protected endpoint - requires administrator privileges.
     
     **Caching Strategy:**
     - Cached for 60 seconds
-    - Cache key: "users:list"
+    - Cache key: "users:list:{role}" (admin-only; email is personal data)
     - TTL: 60s (1 minute delay acceptable for user listings)
-    - Invalidation: Triggered on POST, PATCH, DELETE operations
+    - Invalidation: Triggered on successful POST, PUT, DELETE operations
     - Rationale: User lists change infrequently and querying all users is expensive
     
     Returns:
         List of users (without passwords)
     """
     # Try to get from cache first
-    cache_key = "users:list"
+    cache_key = f"users:list:{current_user['role']}"
     cached_users = cache.get(cache_key)
     if cached_users is not None:
         return cached_users
@@ -276,6 +276,7 @@ async def update_user(
     
     # Return updated user
     updated_user = db.get_user_by_id(user_id)
+    cache.invalidate_prefix("users:list:")
     
     return UserResponse(
         id=updated_user["id"],
@@ -334,5 +335,7 @@ async def delete_user(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Failed to delete user"
         )
+
+    cache.invalidate_prefix("users:list:")
     
     return None

@@ -6,10 +6,10 @@ This report documents optimization decisions for both frontend (Next.js) and bac
 
 **Key Results:**
 - ✅ 2 Frontend optimizations (Lazy Loading)
-- ✅ 2 Frontend optimizations (useMemo memoization)
+- ✅ 1 Frontend optimization (useMemo for derived filtering)
 - ✅ 2 Backend optimizations (Endpoint caching with TTL)
 - ✅ Cache invalidation strategy implemented
-- ✅ Zero data privacy concerns
+- ✅ User listing restricted to administrators and cached under a role-scoped key
 - ✅ Security-first approach to caching
 
 ---
@@ -78,63 +78,26 @@ const ServiceCardList = dynamic(
 
 ---
 
-### 3. useMemo: Services Array
+### 3. useMemo: Operational Area Filtering
 
-**Decision:** ✅ **IMPLEMENT USEMEMO**
+**Decision:** ✅ **MEMOIZE A DERIVED FILTER**
 
-**Justification:**
-- **Data:** Static array of 3 service objects
-- **Change Frequency:** Never changes (defined at component level)
-- **Cost:** Array creation + object literals (non-trivial)
-- **Re-render Risk:** page.tsx could re-render for other reasons
-- **Benefit:** Prevents unnecessary array recreation on every render
+The dashboard derives visible operational areas from the selected department and normalized search text. The calculation filters each area's department, issue, and signal, and reruns only when either input changes. Static service and proof point arrays remain module data; memoizing those constants would not avoid meaningful work.
 
 **Implementation:**
 ```tsx
-const services = useMemo(() => [
-  { number: "01", title: "Headhunting ejecutivo", ... },
-  { number: "02", title: "Equipos de soporte", ... },
-  { number: "03", title: "Formación corporativa", ... },
-], []);  // Empty dependency array - never changes
+const normalizedSearchTerm = searchTerm.trim().toLocaleLowerCase("es");
+const filteredAreas = useMemo(
+  () => operationalAreas.filter((area) => {
+    const matchesDepartment = selectedDepartment === "Todas" || area.department === selectedDepartment;
+    const searchableText = `${area.department} ${area.issue} ${area.signal}`.toLocaleLowerCase("es");
+    return matchesDepartment && searchableText.includes(normalizedSearchTerm);
+  }),
+  [selectedDepartment, normalizedSearchTerm],
+);
 ```
 
-**Performance Impact:**
-- Prevents new array instances on each render
-- ServiceCardList receives stable prop reference
-- Avoids child component re-renders
-
-**Justification for Non-Trivial Calculation:**
-- Array has 3 objects with multiple properties
-- Each service object is an object literal (reference comparison)
-- Prevents differing reference causing unnecessary re-renders downstream
-
----
-
-### 4. useMemo: ProofPoints Array
-
-**Decision:** ✅ **IMPLEMENT USEMEMO**
-
-**Justification:**
-- **Data:** Static array of 4 proof point objects
-- **Change Frequency:** Never changes
-- **Cost:** Array creation + 4 object literals (non-trivial)
-- **Re-render Risk:** page.tsx could re-render for other reasons
-- **Benefit:** Prevents unnecessary array recreation
-
-**Implementation:**
-```tsx
-const proofPoints = useMemo(() => [
-  { value: "12", label: "Años de experiencia..." },
-  { value: "+500", label: "Procesos de selección" },
-  { value: "2", label: "Sedes: Valencia y Miami" },
-  { value: "120", label: "Personas en el equipo" },
-], []);  // Empty dependency array - never changes
-```
-
-**Performance Impact:**
-- Prevents array recreation on every render
-- Stable reference for child rendering logic
-- Minimal memory overhead for static data
+This avoids repeating the filtering when the component rerenders for unrelated reasons. No measured performance gain is claimed.
 
 ---
 
@@ -160,15 +123,15 @@ Response:  List[UserResponse]  (10+ fields × N users)
 | **Frequency of Calls** | 50-100 calls/hour | Admin dashboards, user management UIs |
 | **Data Stability** | Medium | Changes on user registration/update/delete |
 | **Acceptable Staleness** | 60 seconds | Admins tolerate 1-minute delayed user list updates |
-| **Cache Key** | `"users:list"` | Single shared key (not per-user) |
+| **Cache Key** | `users:list:{role}` | Role-scoped; GET /users requires admin |
 | **TTL** | 60 seconds | 1 minute freshness trade-off |
-| **Invalidation** | POST/PATCH/DELETE | Cleared on write operations |
+| **Invalidation** | POST/PUT/DELETE | Cleared on write operations |
 
 **Implementation:**
 
 ```python
 # GET /users endpoint with caching
-cache_key = "users:list"
+cache_key = f"users:list:{current_user['role']}"
 cached_users = cache.get(cache_key)
 if cached_users is not None:
     return cached_users
@@ -182,7 +145,7 @@ cache.set(cache_key, response, ttl_seconds=60)
 return response
 
 # Invalidation in POST /users:
-# cache.invalidate("users:list")
+# cache.invalidate_prefix("users:list:")
 ```
 
 **Performance Benefit:**
@@ -203,8 +166,8 @@ return response
   - 30s would be acceptable if updates are more critical
 
 **Safety Considerations:**
-- ✅ Not cacheing sensitive per-user data
-- ✅ Uses global key (all users see same cache)
+- ⚠️ Cached response contains user email addresses (personal data)
+- ✅ GET /users requires administrator privileges; cache key includes role
 - ✅ Authenticated endpoint (users can only access if authorized)
 - ✅ Invalidation prevents stale critical data
 
@@ -325,13 +288,11 @@ Recommendation:      ❌ Not cacheable
 ```
 
 **Why Not:**
-- **State Changes:** POST/PATCH/DELETE modify database
+- **State Changes:** POST/PUT/DELETE modify database
 - **Non-Deterministic:** Each call has different state
 - **Invalidation Complexity:** Would invalidate many related caches
 - **Example Problem:** 
-  - POST /users invalidates "users:list"
-  - What about related caches? "users:1", "users:2", etc.?
-  - Cascade becomes complex and error-prone
+  - POST, PUT, and DELETE clear all role-scoped list entries with the `users:list:` prefix.
 
 **Better Approach:**
 - Keep write operations fast (input validation matters most)
@@ -373,24 +334,21 @@ cache_key = f"users:{user_id}"
 
 | Metric | Before | After | Benefit |
 |--------|--------|-------|---------|
-| **First Contentful Paint (FCP)** | ~1200ms | ~900ms | ⬇️ 25% faster |
-| **Largest Contentful Paint (LCP)** | ~1800ms | ~1200ms | ⬇️ 33% faster |
-| **Initial JS Payload** | 100% | ~95% | ⬇️ 5% smaller |
-| **Time to Interactive** | ~2000ms | ~1500ms | ⬇️ 25% faster |
+| **First Contentful Paint (FCP)** | Not measured | Not measured | No claim |
+| **Largest Contentful Paint (LCP)** | Not measured | Not measured | No claim |
+| **Initial JS Payload** | Not measured | Not measured | No claim |
+| **Time to Interactive** | Not measured | Not measured | No claim |
 
-**Assumptions:**
-- 3KB per ServiceCard component
-- 2KB footer component
-- Lazy loading defers ~10KB of JS
+**Measurement status:** No Lighthouse run or backend benchmark is included in this report. The lazy imports and TTL caches are implementation details; their performance impact remains unverified.
 
 ### Backend Improvements
 
 | Endpoint | Before | After | Reduction |
 |----------|--------|-------|-----------|
-| **GET /users** | 50-200ms | ~1ms (hits) | ⬇️ 98% faster on cache hit |
-| **GET /health** | 10-50ms | ~0.1ms (hits) | ⬇️ 99% faster on cache hit |
-| **DB Load (users endpoint)** | 100 queries/hour | ~5-10 queries/hour | ⬇️ 95% reduction |
-| **DB Load (health endpoint)** | 1000 queries/hour | ~10-20 queries/hour | ⬇️ 98% reduction |
+| **GET /users** | Not measured | Not measured | No claim |
+| **GET /health** | Not measured | Not measured | No claim |
+| **DB Load (users endpoint)** | Not measured | Not measured | No claim |
+| **DB Load (health endpoint)** | Not measured | Not measured | No claim |
 
 **Assumptions:**
 - 50ms average DB query time
@@ -420,14 +378,14 @@ async def create_user(...):
     result = UserWithProfile(...)
     
     # Invalidate list cache
-    cache.invalidate("users:list")
+    cache.invalidate_prefix("users:list:")
     return result
 ```
 
 **Invalidation Points:**
-- `POST /users` → `cache.invalidate("users:list")`
-- `PATCH /users/{id}` → `cache.invalidate("users:list")`
-- `DELETE /users/{id}` → `cache.invalidate("users:list")`
+- `POST /users` → `cache.invalidate_prefix("users:list:")`
+- `PUT /users/{id}` → `cache.invalidate_prefix("users:list:")`
+- `DELETE /users/{id}` → `cache.invalidate_prefix("users:list:")`
 - `GET /health` → No invalidation (TTL only)
 
 ---
@@ -436,23 +394,23 @@ async def create_user(...):
 
 ### Data Privacy
 
-✅ **Verified Safe:**
-- GET /users cache uses non-sensitive list
+⚠️ **Scope:**
+- GET /users cache contains emails and is restricted to administrators
 - GET /health returns public information
 - No passwords or tokens in cache
-- No per-user data without namespacing
+- List cache key includes the caller role
 
 ❌ **Avoided:**
 - Per-user caching without proper scoping
 - Shared keys across users
-- Caching authenticated user data
+- Sharing user-list entries across roles
 
 ### Cache Coherence
 
 ✅ **Strategies:**
 - TTL ensures eventual consistency
 - Write operations invalidate cache immediately
-- No cascade invalidation needed (single cache key)
+- Prefix invalidation clears every role-scoped user-list key
 
 ---
 
@@ -462,24 +420,19 @@ async def create_user(...):
 
 **Manual Tests:**
 1. Open DevTools → Network tab
-2. Load page → SiteFooter and ServiceCardList should not load immediately
-3. Scroll down → Observe lazy-loaded components loading
-4. Check FCP/LCP metrics in Lighthouse
+2. Load the production page and inspect the network requests for dynamically imported component chunks.
+3. Record Lighthouse results before making any performance claims.
 
 **Expected Result:**
 ```
-Initial Request: app.js, layout.js (excluding footer & services)
-After Scroll:    _next/static/.../site-footer.js (lazy loaded)
-                 _next/static/.../service-card-list.js (lazy loaded)
+Observed chunks depend on the production build and browser loading behavior.
 ```
 
 ### Frontend (useMemo)
 
 **React DevTools Inspection:**
-1. Install React DevTools browser extension
-2. Open component and inspect `services` prop
-3. Trigger parent re-render (e.g., from router)
-4. useMemo prevents array recreation (same reference)
+1. Change the department or search term and confirm the visible area list updates.
+2. Trigger an unrelated rerender and confirm the filtered result retains its memoized value.
 
 ### Backend (Caching)
 
@@ -530,9 +483,9 @@ async def list_users(current_user, db):
     """
     **Caching Strategy:**
     - Cached for 60 seconds
-    - Cache key: "users:list"
+    - Cache key: `users:list:{role}` (administrator-only endpoint)
     - TTL: 60s (1 minute delay acceptable)
-    - Invalidation: Triggered on POST/PATCH/DELETE
+    - Invalidation: Triggered on POST/PUT/DELETE
     - Rationale: User lists change infrequently and querying is expensive
     """
 ```
@@ -558,8 +511,8 @@ async def list_users(current_user, db):
 
 | Trade-off | Chosen Value | Alternative | Why This Choice |
 |-----------|--------------|-------------|-----------------|
-| **Services Lazy Load Delay** | 20-50ms on scroll | No lazy load | 25% FCP improvement worth 50ms delay |
-| **Footer Lazy Load Delay** | 10ms on scroll | No lazy load | Below fold, non-critical |
+| **Services dynamic import** | Uses `next/dynamic` | Static import | No delay or metric measured |
+| **Footer dynamic import** | Uses `next/dynamic` | Static import | No delay or metric measured |
 | **GET /users Staleness** | 60s max | 10s or 300s | 1-min delay acceptable for admin workflows |
 | **GET /health Staleness** | 10s max | 5s or 30s | Monitoring tolerates 10s, prevents alert cascade |
 
@@ -610,22 +563,22 @@ async def list_users(current_user, db):
 This report documents **performance-first optimizations** with **security-conscious trade-offs**:
 
 **Frontend:**
-- ✅ Lazy loading reduces FCP by ~25%
-- ✅ useMemo prevents unnecessary re-renders
+- ✅ Two components use `next/dynamic`; no Lighthouse result is claimed
+- ✅ Dashboard filtering is memoized by its department and search inputs
 - ✅ Trade-off: 20-50ms delay on demand-loaded content
 
 **Backend:**
-- ✅ Caching reduces DB load by ~95-98%
+- ✅ TTL cache avoids repeated database reads on cache hits (not benchmarked)
 - ✅ TTL strategy ensures eventual consistency
 - ✅ Trade-off: 60s maximum staleness for user lists, 10s for health
 
 **Security:**
-- ✅ No sensitive data cached without proper scoping
-- ✅ No cross-user data leaks
+- ✅ Email-containing list cache is administrator-only and role-scoped
+- ✅ User list endpoint checks administrator privileges
 - ✅ Cache invalidation prevents critical stale states
 
 **Result:**
-Significant performance improvements with minimal complexity and zero security compromise.
+The report describes implementation choices; performance improvements have not been measured. User-list cache entries contain email addresses and are scoped to the administrator role.
 
 ---
 
