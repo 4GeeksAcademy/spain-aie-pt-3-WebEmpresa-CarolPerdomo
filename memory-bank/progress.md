@@ -248,3 +248,10 @@ Update this file after completing a meaningful implementation or verification st
 - The product list highlights zero stock and low stock (1-3 units); the UI threshold is documented in the component and backoffice README.
 - Verification: targeted ESLint and `npx tsc --noEmit` pass. Full ESLint reports existing errors in `components/supplier-directory.tsx`. The first sandboxed build could not reach the existing Google Fonts imports; rerunning outside the restricted process environment completed successfully and included all four inventory routes. The development server is running at `http://localhost:3001`, and `/backoffice/inventory/products` returns HTTP 200. No tests were run.
 
+## Docker Compose local development
+
+- Made the root `.env` optional for the API service and added an explicitly local-only `SECRET_KEY` fallback so Compose configuration does not require the ignored file. Documented `docker compose up --build`, ports 8000/3000/3001, hot reload, rebuild triggers, and the development-only key in the root README.
+- Confirmed that Compose builds both images, routes internal incident requests to `http://api:8000`, runs reload commands for the API and Next.js apps, and uses persistent `.next` volumes plus `uis/.dockerignore` and `services/.dockerignore`.
+- Local verification: `docker compose config --quiet`, `git diff --check`, and `docker compose build` passed for both images.
+- VPS deployment: installed Docker and Compose, built and started the stack, and verified the API health check and HTTP 200 on loopback ports 8000, 3000, and 3001. A 3 GiB swap file was needed to complete the UI build on the VPS's 957 MiB RAM; its `/etc/fstab` entry and active status were verified. The VPS evidence and configuration limits are recorded in `docs/deployment/vps-verification-2026-12-14.md`. Database and email credentials were not copied, so those integrations remain unverified. The temporary SSH password entry was removed from the ignored root `.env` after deployment.
+

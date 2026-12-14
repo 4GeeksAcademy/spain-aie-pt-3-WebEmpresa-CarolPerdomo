@@ -5,13 +5,16 @@ services:
       dockerfile: Dockerfile
       additional_contexts:
         shared: ./packages/shared/python
+    restart: unless-stopped
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
+      SECRET_KEY: ${SECRET_KEY:-local-docker-only-change-before-production}
       NEXOVA_DB_PATH: /app/services/api/data/suppliers.json
       PASSWORD_RESET_URL: http://localhost:${BACKOFFICE_HOST_PORT:-3001}/reset-password
     ports:
-      - "${API_HOST_PORT:-8000}:8000"
+      - "${API_BIND_HOST:-0.0.0.0}:${API_HOST_PORT:-8000}:8000"
     volumes:
       - ./services/api/nexova_suppliers:/app/services/api/nexova_suppliers
       - ./packages/shared/python:/app/packages/shared/python:ro
@@ -31,6 +34,7 @@ services:
     build:
       context: ./uis
       dockerfile: Dockerfile
+    restart: unless-stopped
     depends_on:
       api:
         condition: service_healthy
@@ -42,8 +46,8 @@ services:
       WATCHPACK_POLLING: ${WATCHPACK_POLLING:-true}
       NEXT_TELEMETRY_DISABLED: ${NEXT_TELEMETRY_DISABLED:-1}
     ports:
-      - "${WEBSITE_HOST_PORT:-3000}:3000"
-      - "${BACKOFFICE_HOST_PORT:-3001}:3001"
+      - "${WEBSITE_BIND_HOST:-0.0.0.0}:${WEBSITE_HOST_PORT:-3000}:3000"
+      - "${BACKOFFICE_BIND_HOST:-0.0.0.0}:${BACKOFFICE_HOST_PORT:-3001}:3001"
     volumes:
       - ./uis/website:/app/website
       - ./uis/backoffice:/app/backoffice

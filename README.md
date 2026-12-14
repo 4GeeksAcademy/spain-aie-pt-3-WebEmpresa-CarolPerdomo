@@ -40,6 +40,30 @@ npx serve .
 
 Then open the forwarded URL in Codespaces (for example, `https://<your-codespace-url>`).
 
+## Run the full stack with Docker Compose
+
+Use Docker Compose v2.24 or newer from the repository root. No `.env` file or setup script is required for local development; Compose uses local defaults when `.env` is absent. A local `.env` can provide private API settings and remains ignored by Git.
+
+```bash
+docker compose up --build
+```
+
+The API is available at `http://localhost:8000`, the public website at `http://localhost:3000`, and the backoffice at `http://localhost:3001`. Compose builds both images, starts one `uis` container for the two Next.js apps, and waits for the API health check before starting the UI.
+
+The Compose setup is for local development: API and Next.js source changes reload automatically. If dependencies or Dockerfiles change, rerun `docker compose up --build` to rebuild the images.
+
+The Compose-only `SECRET_KEY` fallback is for local development and is not a production credential. Set a private `SECRET_KEY` in the ignored root `.env` before using authentication outside a local machine. The UI container uses `http://api:8000` for server-side API and incident requests; browser-facing API URLs default to the published host port.
+
+For a private VPS demo accessed through an SSH tunnel, bind the published ports to localhost in `.env`:
+
+```dotenv
+API_BIND_HOST=127.0.0.1
+WEBSITE_BIND_HOST=127.0.0.1
+BACKOFFICE_BIND_HOST=127.0.0.1
+```
+
+This keeps the development servers off public interfaces. A public deployment needs a separate production setup with a reverse proxy and HTTPS.
+
 ## Validate TypeScript Utilities
 
 This repository includes reusable TypeScript utilities inside `src/` for collection handling, searching, transformations, and business validations.
