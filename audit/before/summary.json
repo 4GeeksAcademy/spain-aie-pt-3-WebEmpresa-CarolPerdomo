@@ -1,0 +1,73 @@
+{
+  "stage": "before",
+  "results": [
+    {
+      "app": "website",
+      "device": "desktop",
+      "performance": 89,
+      "accessibility": 96,
+      "bestPractices": 100,
+      "seo": 100,
+      "lcpMs": 942.4353,
+      "fcpMs": 326.1451,
+      "tbtMs": 228,
+      "cls": 0,
+      "url": "http://127.0.0.1:3100/",
+      "lighthouseVersion": "12.8.2",
+      "hostUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.0.0 Safari/537.36",
+      "benchmarkIndex": 537.5,
+      "fetchTime": "2026-12-14T19:03:02.094Z"
+    },
+    {
+      "app": "website",
+      "device": "mobile",
+      "performance": 63,
+      "accessibility": 96,
+      "bestPractices": 100,
+      "seo": 100,
+      "lcpMs": 2993.5519999999997,
+      "fcpMs": 1700.5519999999997,
+      "tbtMs": 1480.2240000000002,
+      "cls": 0,
+      "url": "http://127.0.0.1:3100/",
+      "lighthouseVersion": "12.8.2",
+      "hostUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.0.0 Safari/537.36",
+      "benchmarkIndex": 535,
+      "fetchTime": "2026-12-14T19:01:02.274Z"
+    },
+    {
+      "app": "backoffice",
+      "device": "desktop",
+      "performance": 95,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 60,
+      "lcpMs": 939.7819999999999,
+      "fcpMs": 273.188,
+      "tbtMs": 151.9999999999999,
+      "cls": 0,
+      "url": "http://127.0.0.1:3101/",
+      "lighthouseVersion": "12.8.2",
+      "hostUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.0.0 Safari/537.36",
+      "benchmarkIndex": 530,
+      "fetchTime": "2026-12-14T19:09:12.168Z"
+    },
+    {
+      "app": "backoffice",
+      "device": "mobile",
+      "performance": 45,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 60,
+      "lcpMs": 4583.080599999999,
+      "fcpMs": 1622.7701499999998,
+      "tbtMs": 2284,
+      "cls": 0,
+      "url": "http://127.0.0.1:3101/",
+      "lighthouseVersion": "12.8.2",
+      "hostUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.0.0 Safari/537.36",
+      "benchmarkIndex": 438,
+      "fetchTime": "2026-12-14T19:07:44.177Z"
+    }
+  ]
+}

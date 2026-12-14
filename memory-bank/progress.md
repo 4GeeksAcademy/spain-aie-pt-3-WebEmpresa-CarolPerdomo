@@ -296,5 +296,13 @@ Update this file after completing a meaningful implementation or verification st
 - Centralized inventory requests in `uis/backoffice/lib/inventory.ts`; requests use the existing Bearer-token helper and display API errors. Outbound forms show the selected product's current stock and warn when the requested amount exceeds it; server validation remains authoritative.
 - The product list highlights zero stock and low stock (1-3 units); the UI threshold is documented in the component and backoffice README.
 - Verification: targeted ESLint and `npx tsc --noEmit` pass. Full ESLint reports existing errors in `components/supplier-directory.tsx`. The first sandboxed build could not reach the existing Google Fonts imports; rerunning outside the restricted process environment completed successfully and included all four inventory routes. The development server is running at `http://localhost:3001`, and `/backoffice/inventory/products` returns HTTP 200. No tests were run.
+
+## Frontend audit evidence correction (2026-12-14)
+
+- Replaced the hand-written Lighthouse score sheets with production Lighthouse 12.8.2 JSON/HTML reports, Chrome traces, DevTools logs, standalone screenshots, and generated summaries for Website and Backoffice in desktop/mobile profiles. The repeatable script now builds and starts each production app before collecting results.
+- Moved the viewport settings to Next.js `viewport` exports. Both post-change production builds complete without the old unsupported-metadata warning. Removed redundant `preload: true` and simplified the equivalent `sizes="100vw"` expression; neither is reported as a performance gain.
+- Lighthouse reports the Website hero image as responsive and optimized; the sampled request transferred 19,875 bytes and the LCP element was the hero heading. SEO metadata is not described as a Performance optimization. Backoffice `/` measures the login screen, not protected dashboard routes.
+- One run was captured for each profile before and after the corrections. The summaries preserve the measured values and explicitly avoid causal performance claims because Lighthouse/host variance was not controlled with repeated medians.
+- Verification: Website and Backoffice production builds passed; Lighthouse reports were generated for all four app/profile combinations before and after; `git diff --check` and Bash syntax validation passed. No tests were run.
  main
 
